@@ -1,0 +1,297 @@
+// Satvik Nuts – store + admin API for Cloudflare Pages Functions + D1.
+// The D1 database must be bound to this Pages project with the variable name  DB.
+// Tables are created automatically on the first request.
+
+const CATS = { ep: 'Energy Powders', ns: 'Nuts & Seeds', nb: 'Nuts & Berries', df: 'Dried Fruits', pd: 'Premium Dry Fruits', sb: 'Special Blends' };
+const STEPS = ['Order Placed', 'Order Confirmed', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered'];
+const IMG_RE = /^\/(uploads|images)\/[\w\-./]+$/;
+const r2 = n => Math.round(n * 100) / 100;
+const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const now = () => new Date().toISOString();
+
+/* ---------- responses ---------- */
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+const fail = (msg, status = 400) => json({ error: msg }, status);
+class HttpError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
+
+/* ---------- crypto helpers (Web Crypto) ---------- */
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const randHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const b64u = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+async function hashPw(pw, salt) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256));
+}
+async function hmac(secret, data) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)))));
+}
+const safeEq = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+
+/* ---------- first-run data ---------- */
+async function seed(env) {
+  const P = '/images/products/', U = n => `/images/ui/a${n}.jpg`;
+  const mixI = ['Kaaju', 'Badam', 'Pista', 'Apricot', 'Cherry', 'Black Currant', 'Blueberries', 'Kiwi', 'Yellow Kishmish', 'Cranberries', 'Black Kishmish'];
+  const ep = ['Kaaju', 'Badam', 'Pista', 'Saunf', 'Khus Khus', 'Watermelon Seeds', 'Mishri', 'Elaichi', 'Pumpkin Seeds', 'Sunflower Seeds', 'Chia Seeds'];
+  const L = [
+    ['Energy Powder', 'ep', ep, '', P + 'energy-powder.jpg'], ['Kesar Energy Powder', 'ep', ['Kesar', ...ep], '', P + 'energy-powder.jpg'],
+    ['Mix Nuts (Nuts and Berries)', 'nb', mixI, '', P + 'mixnuts.jpg'], ['Roasted Mix Nuts (Nuts and Berries)', 'nb', mixI, '', P + 'mixnuts.jpg'],
+    ['Energy Mix Powder – Chocolate', 'ep', ['Kaju', 'Badam', 'Pista', 'Khus Khus', 'Watermelon Seeds', 'Pumpkin Seeds', 'Sunflower Seeds', 'Mishri', 'Cocoa Powder'], '', P + 'cocoa-energy-powder.jpg'],
+    ['Berry Mix', 'nb', ['Dried Blueberries', 'Dried Cherries', 'Dried Cranberry Whole', 'Dried Cranberry Sliced', 'Dried Kiwi', 'Dried Black Currants', 'Dried Strawberry', 'Dried Apricot'], 'Top Notch Quality', P + 'berry-mix.jpg'],
+    ['Cashew Nuts', 'ns', [], '', P + 'cashew.jpg'], ['Cashew Jumbo', 'ns', [], 'Jumbo Selection', P + 'cashew.jpg'],
+    ['Almonds', 'ns', [], '', P + 'almonds.jpg'], ['Almonds Jumbo', 'ns', [], 'Jumbo Selection', P + 'almonds.jpg'],
+    ['Walnuts (Akhrot)', 'ns', [], '', P + 'walnuts.jpg'], ['Pista (Unsalted)', 'ns', [], '', P + 'pista.jpg'],
+    ['Dried BlueBerry Plum', 'df', [], '', U(2)], ['Dried Apricot', 'df', [], '', U(8)], ['Dried Kiwi', 'df', [], '', U(8)], ['Dried Yellow Raisins (Kismis)', 'df', [], '', U(2)],
+    ['Honey Dryfruits Mix', 'sb', ['Badam', 'Kaaju', 'Pista', 'Yellow Kismiss', 'Black Kismis', 'Pumpkin Seeds', 'Watermelon Seeds', 'Sunflower Seeds', 'Khajur', 'Honey'], 'Premium Quality', P + 'mixnuts.jpg'],
+    ['Anjeer', 'pd', [], 'Premium Quality', U(8)], ['Khajur', 'pd', [], 'Premium Quality', U(4)],
+    ['Tea Masala', 'sb', ['Green Elaichi', 'Laung', 'Dalchini', 'Big Elaichi', 'Kalimirch', 'Saunf', 'Jaifal', 'Adrak'], '', U(1)],
+  ];
+  const t = now();
+  const products = L.map(([name, cat, ingredients, quality, img], i) => ({
+    id: i + 1, name, cat, sku: 'SN-' + String(i + 1).padStart(3, '0'), quality, description: '', ingredients, images: [img, '', '', ''],
+    variants: [['250 g', 249], ['500 g', 499], ['1 kg', 1000]].map(([label, price]) => ({ label, price, gst: 0, stock: 100 })), active: true, createdAt: t, updatedAt: t,
+  }));
+  const salt = randHex(16), pw = env.ADMIN_PASSWORD || 'admin123';
+  return {
+    seq: { product: products.length, testimonial: 3 }, secret: randHex(32),
+    admin: { user: env.ADMIN_USER || 'admin', salt, hash: await hashPw(pw, salt), defaultPassword: !env.ADMIN_PASSWORD },
+    settings: { storeName: 'Satvik Nuts', phone: '+91 83412 20820', whatsapp: '918341220820', email: '', address: '', shippingFee: 0, freeShippingAbove: 0, pricesIncludeGst: true, lowStock: 10, codEnabled: true, codFee: 0 },
+    products, subscribers: [],
+    testimonials: [
+      { id: 1, name: 'Happy customer', text: 'Fresh, crunchy and well packed. Will order again!', stars: 5 },
+      { id: 2, name: 'Regular buyer', text: 'The energy powder is now part of my daily breakfast.', stars: 5 },
+      { id: 3, name: 'Verified order', text: 'Quick delivery and very good quality nuts.', stars: 5 },
+    ],
+  };
+}
+
+/* ---------- database ---------- */
+let ready = false;
+async function init(env) {
+  if (ready) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, mob TEXT, date TEXT, data TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, date TEXT, data TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, date TEXT)'),
+  ]);
+  ready = true;
+}
+async function loadStore(env) {
+  const row = await env.DB.prepare("SELECT v FROM kv WHERE k='store'").first();
+  if (row) return JSON.parse(row.v);
+  const s = await seed(env);
+  await env.DB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('store', ?)").bind(JSON.stringify(s)).run();
+  return JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k='store'").first()).v);
+}
+const saveStore = (env, s) => env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s)).run();
+const getOrder = async (env, id) => { const r = await env.DB.prepare('SELECT data FROM orders WHERE id=?').bind(id).first(); return r && JSON.parse(r.data); };
+const putOrder = (env, o) => env.DB.prepare('INSERT OR REPLACE INTO orders (id, mob, date, data) VALUES (?,?,?,?)').bind(o.id, o.customer.mob, o.date, JSON.stringify(o));
+const allOrders = async env => (await env.DB.prepare('SELECT data FROM orders ORDER BY date DESC').all()).results.map(r => JSON.parse(r.data));
+
+/* ---------- auth ---------- */
+const COOKIE = 'sn_admin';
+const cookies = req => Object.fromEntries((req.headers.get('Cookie') || '').split(';').map(c => c.trim().split('=')).filter(a => a[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+async function signTok(s, o) { const b = b64u(JSON.stringify(o)); return b + '.' + await hmac(s.secret, b); }
+async function isAdmin(req, s) {
+  const t = cookies(req)[COOKIE]; if (!t) return false;
+  const [b, sig] = t.split('.'); if (!b || !sig) return false;
+  if (!safeEq(sig, await hmac(s.secret, b))) return false;
+  try { return JSON.parse(unb64u(b)).exp > Date.now(); } catch { return false; }
+}
+const tries = new Map();
+
+/* ---------- helpers ---------- */
+const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, gst: v.gst, stock: v.stock })) });
+
+function priceOrder(s, items) {
+  const merged = new Map();
+  for (const it of Array.isArray(items) ? items : []) {
+    const q = parseInt(it.q, 10); if (!(q >= 1 && q <= 99)) throw new HttpError('Invalid quantity');
+    const k = it.id + '|' + it.w; merged.set(k, { id: +it.id, w: String(it.w), q: (merged.get(k)?.q || 0) + q });
+  }
+  if (!merged.size) throw new HttpError('Your cart is empty');
+  const incl = s.settings.pricesIncludeGst, lines = [];
+  for (const it of merged.values()) {
+    const p = s.products.find(x => x.id === it.id && x.active), v = p && p.variants.find(v => v.label === it.w);
+    if (!v) throw new HttpError('An item in your cart is no longer available. Please review your cart.');
+    if (v.stock < it.q) throw new HttpError(v.stock > 0 ? `Only ${v.stock} left of ${p.name} (${v.label})` : `${p.name} (${v.label}) is out of stock`);
+    const amount = r2(v.price * it.q), gst = r2(incl ? amount * v.gst / (100 + v.gst) : amount * v.gst / 100);
+    lines.push({ id: p.id, name: p.name, sku: p.sku, w: v.label, q: it.q, price: v.price, gstRate: v.gst, amount, gst, image: p.images[0] || '' });
+  }
+  const subtotal = r2(lines.reduce((a, l) => a + l.amount, 0)), gst = r2(lines.reduce((a, l) => a + l.gst, 0));
+  const st = s.settings, shipping = st.freeShippingAbove > 0 && subtotal >= st.freeShippingAbove ? 0 : st.shippingFee, codFee = st.codFee || 0;
+  return { lines, subtotal, gst, shipping, codFee, total: r2(subtotal + (incl ? 0 : gst) + shipping + codFee) };
+}
+function restock(s, o) { o.items.forEach(l => { const v = s.products.find(p => p.id === l.id)?.variants.find(v => v.label === l.w); if (v) v.stock += l.q; }); }
+
+function cleanProduct(s, b, id) {
+  const name = str(b.name, 120); if (!name) throw new HttpError('Product name is required');
+  if (!CATS[b.cat]) throw new HttpError('Choose a category');
+  const images = [0, 1, 2, 3].map(i => { const u = str((b.images || [])[i], 200); if (u && !IMG_RE.test(u)) throw new HttpError('Invalid image'); return u; });
+  const seen = new Set(), variants = (Array.isArray(b.variants) ? b.variants : []).map(v => {
+    const label = str(v.label, 30), price = Number(v.price), gst = Number(v.gst), stock = Number(v.stock);
+    if (!label) throw new HttpError('Every price row needs a pack size (e.g. 250 g)');
+    if (seen.has(label.toLowerCase())) throw new HttpError(`Pack size "${label}" is listed twice`); seen.add(label.toLowerCase());
+    if (!(price >= 0) || !isFinite(price)) throw new HttpError(`Enter a valid price for ${label}`);
+    if (!(gst >= 0 && gst <= 28)) throw new HttpError(`GST % for ${label} must be between 0 and 28`);
+    if (!Number.isInteger(stock) || stock < 0) throw new HttpError(`Stock for ${label} must be a whole number`);
+    return { label, price: r2(price), gst, stock };
+  });
+  const active = b.active !== false;
+  if (active && !images[0]) throw new HttpError('Add at least the main image (image 1) before publishing');
+  const sku = str(b.sku, 30) || ('SN-' + String(id).padStart(3, '0'));
+  if (s.products.some(p => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== id)) throw new HttpError(`SKU ${sku} is already used`);
+  return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active };
+}
+const dropImage = (env, url) => { const m = /^\/uploads\/([\w-]+)$/.exec(url || ''); return m ? env.DB.prepare('DELETE FROM images WHERE id=?').bind(m[1]).run() : null; };
+const adminSettings = s => ({ ...s.settings, onlineEnabled: false, rzpReady: false, rzpKeyId: '', rzpSecretSet: false, rzpWebhookSet: false });
+
+/* ---------- router ---------- */
+export async function onRequest({ request, env, params }) {
+  if (!env.DB) return fail('Database not connected. In Cloudflare: Pages project → Settings → Bindings → add D1 database with variable name DB, then redeploy.', 500);
+  try {
+    await init(env);
+    const url = new URL(request.url), M = request.method, path = '/' + [].concat(params.path || []).join('/');
+    const body = async () => { try { return await request.json(); } catch { return {}; } };
+    const s = await loadStore(env);
+
+    /* ----- public ----- */
+    if (M === 'GET' && path === '/store') {
+      const st = s.settings;
+      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineEnabled: false }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
+    }
+    if (M === 'POST' && path === '/orders') {
+      const b = await body(), c = b.customer || {};
+      const cu = { name: str(c.name, 80), mob: str(c.mob, 10), email: str(c.email, 120), house: str(c.house, 120), street: str(c.street, 200), city: str(c.city, 80), state: str(c.state, 80), pin: str(c.pin, 6), land: str(c.land, 120) };
+      let bad = cu.name.length < 2 || !/^[6-9]\d{9}$/.test(cu.mob) || (cu.email && !/^\S+@\S+\.\S+$/.test(cu.email)) || !/^\d{6}$/.test(cu.pin) || ['house', 'street', 'city', 'state'].some(k => !cu[k]);
+      if (bad) return fail('Please check your delivery details');
+      if (s.settings.codEnabled === false) return fail('Ordering is paused right now. Please contact us on WhatsApp.');
+      const po = priceOrder(s, b.items);
+      po.lines.forEach(l => { s.products.find(p => p.id === l.id).variants.find(v => v.label === l.w).stock -= l.q; });
+      const id = 'SN' + Date.now().toString(36).toUpperCase() + randHex(1).toUpperCase();
+      const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: 'COD', payStatus: 'due', status: 0, cancelled: false, date: now() };
+      await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+      return json({ id, total: o.total, pay: 'COD' });
+    }
+    if (M === 'GET' && path === '/orders/track') {
+      const o = await getOrder(env, str(url.searchParams.get('id'), 40).toUpperCase());
+      if (!o || o.customer.mob !== str(url.searchParams.get('mob'), 10)) return fail('No order found for that ID and mobile number.', 404);
+      return json({ id: o.id, total: o.total, pay: o.pay, payStatus: o.payStatus, status: o.status, cancelled: o.cancelled, steps: STEPS, date: o.date });
+    }
+    if (M === 'POST' && path === '/messages') {
+      const b = await body(), m = { id: crypto.randomUUID(), name: str(b.name, 80), phone: str(b.phone, 20), email: str(b.email, 120), message: str(b.message, 2000), date: now() };
+      if (!m.name || !m.message) return fail('Name and message are required');
+      await env.DB.prepare('INSERT INTO messages (id, date, data) VALUES (?,?,?)').bind(m.id, m.date, JSON.stringify(m)).run();
+      return json({ ok: true });
+    }
+    if (M === 'POST' && path === '/subscribe') {
+      const e = str((await body()).email, 120).toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(e)) return fail('Enter a valid email');
+      if (!s.subscribers.some(x => x.email === e)) { s.subscribers.push({ email: e, date: now() }); await saveStore(env, s); }
+      return json({ ok: true });
+    }
+
+    /* ----- admin login ----- */
+    if (M === 'POST' && path === '/admin/login') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'x', t = tries.get(ip) || { n: 0, at: Date.now() };
+      if (Date.now() - t.at > 15 * 60e3) { t.n = 0; t.at = Date.now(); }
+      if (t.n >= 10) return fail('Too many attempts. Try again in 15 minutes.', 429);
+      const { user, password } = await body();
+      const ok = user === s.admin.user && typeof password === 'string' && safeEq(await hashPw(password, s.admin.salt), s.admin.hash);
+      if (!ok) { t.n++; tries.set(ip, t); return fail('Wrong username or password', 401); }
+      tries.delete(ip);
+      const tok = await signTok(s, { exp: Date.now() + 12 * 3600e3 });
+      return json({ ok: true, defaultPassword: !!s.admin.defaultPassword }, 200, { 'Set-Cookie': `${COOKIE}=${tok}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200` });
+    }
+    if (M === 'POST' && path === '/admin/logout') return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` });
+
+    if (path.startsWith('/admin/')) {
+      if (!await isAdmin(request, s)) return fail('Please log in', 401);
+      const seg = path.split('/').slice(2);   // e.g. ['products','5']
+
+      if (M === 'GET' && path === '/admin/me') return json({ ok: true, user: s.admin.user, defaultPassword: !!s.admin.defaultPassword });
+      if (M === 'PUT' && path === '/admin/password') {
+        const { current, next } = await body();
+        if (!safeEq(await hashPw(String(current || ''), s.admin.salt), s.admin.hash)) return fail('Current password is wrong');
+        if (typeof next !== 'string' || next.length < 8) return fail('New password must be at least 8 characters');
+        s.admin.salt = randHex(16); s.admin.hash = await hashPw(next, s.admin.salt); s.admin.defaultPassword = false; await saveStore(env, s); return json({ ok: true });
+      }
+      if (M === 'POST' && path === '/admin/upload') {
+        const fd = await request.formData(), f = fd.get('image');
+        if (!f || typeof f === 'string') return fail('No image received');
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) return fail('Only JPG, PNG, WEBP or GIF images are allowed');
+        if (f.size > 1900000) return fail('Image is too large – please use a photo under 1.9 MB');
+        const id = Date.now().toString(36) + randHex(5);
+        await env.DB.prepare('INSERT INTO images (id, type, data, date) VALUES (?,?,?,?)').bind(id, f.type, await f.arrayBuffer(), now()).run();
+        return json({ url: '/uploads/' + id });
+      }
+      if (seg[0] === 'products') {
+        if (M === 'GET' && !seg[1]) return json({ products: s.products, categories: CATS });
+        if (M === 'POST' && !seg[1]) { const id = s.seq.product + 1, c = cleanProduct(s, await body(), id); s.seq.product = id; const p = { id, ...c, createdAt: now(), updatedAt: now() }; s.products.push(p); await saveStore(env, s); return json(p); }
+        const p = s.products.find(x => x.id === +seg[1]); if (!p) return fail('Not found', 404);
+        if (M === 'PUT') { const c = cleanProduct(s, await body(), p.id); for (const u of p.images) if (u && !c.images.includes(u)) await dropImage(env, u); Object.assign(p, c, { updatedAt: now() }); await saveStore(env, s); return json(p); }
+        if (M === 'DELETE') { for (const u of p.images) await dropImage(env, u); s.products = s.products.filter(x => x !== p); await saveStore(env, s); return json({ ok: true }); }
+      }
+      if (M === 'PATCH' && path === '/admin/inventory') {
+        const { id, label, stock } = await body(), v = s.products.find(x => x.id === +id)?.variants.find(v => v.label === label), n = Number(stock);
+        if (!v) return fail('Not found', 404); if (!Number.isInteger(n) || n < 0) return fail('Stock must be a whole number');
+        v.stock = n; await saveStore(env, s); return json({ ok: true });
+      }
+      if (seg[0] === 'orders') {
+        if (M === 'GET' && !seg[1]) return json({ orders: await allOrders(env), steps: STEPS });
+        if (M === 'PATCH' && seg[1]) {
+          const o = await getOrder(env, seg[1]); if (!o) return fail('Not found', 404);
+          const b = await body(), ps = b.payStatus;
+          if (ps) {
+            if (ps === 'paid' && !o.cancelled) { o.payStatus = 'paid'; o.paidAt = now(); }
+            else if (ps === 'refunded' && o.payStatus === 'refund_due') o.payStatus = 'refunded';
+            else return fail('That payment change is not allowed');
+            await putOrder(env, o).run(); return json(o);
+          }
+          if (o.cancelled) return fail('A cancelled order cannot be changed');
+          if (b.status === 'cancelled') {
+            if (o.status === 6) return fail('A delivered order cannot be cancelled');
+            restock(s, o); o.cancelled = true; o.payStatus = o.payStatus === 'paid' ? 'refund_due' : 'unpaid';
+            await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]); return json(o);
+          }
+          const n = Number(b.status); if (!Number.isInteger(n) || n < 0 || n > 6) return fail('Invalid status');
+          o.status = n; if (n === 6) o.payStatus = 'paid';
+          await putOrder(env, o).run(); return json(o);
+        }
+      }
+      if (M === 'GET' && path === '/admin/dashboard') {
+        const orders = await allOrders(env), live = orders.filter(o => !o.cancelled), low = [];
+        const msgs = (await env.DB.prepare('SELECT COUNT(*) AS n FROM messages').first()).n;
+        s.products.forEach(p => p.variants.forEach(v => { if (v.stock <= s.settings.lowStock) low.push({ id: p.id, name: p.name, label: v.label, stock: v.stock }); }));
+        return json({ products: s.products.length, active: s.products.filter(p => p.active).length, orders: orders.length, newOrders: live.filter(o => o.status === 0).length, refundDue: orders.filter(o => o.payStatus === 'refund_due').length,
+          revenue: r2(live.reduce((a, o) => a + o.total, 0)), gstCollected: r2(live.reduce((a, o) => a + o.gst, 0)), messages: msgs, subscribers: s.subscribers.length,
+          lowStock: low, noPrice: s.products.filter(p => !p.variants.length).map(p => ({ id: p.id, name: p.name })), recent: orders.slice(0, 6) });
+      }
+      if (seg[0] === 'messages') {
+        if (M === 'GET') return json({ messages: (await env.DB.prepare('SELECT data FROM messages ORDER BY date DESC').all()).results.map(r => JSON.parse(r.data)), subscribers: s.subscribers });
+        if (M === 'DELETE' && seg[1]) { await env.DB.prepare('DELETE FROM messages WHERE id=?').bind(seg[1]).run(); return json({ ok: true }); }
+      }
+      if (seg[0] === 'testimonials') {
+        if (M === 'GET') return json({ testimonials: s.testimonials });
+        if (M === 'POST') { const b = await body(), t = { id: ++s.seq.testimonial, name: str(b.name, 60), text: str(b.text, 500), stars: Math.min(5, Math.max(1, parseInt(b.stars, 10) || 5)) }; if (!t.name || !t.text) return fail('Name and review text are required'); s.testimonials.push(t); await saveStore(env, s); return json(t); }
+        if (M === 'DELETE' && seg[1]) { s.testimonials = s.testimonials.filter(t => t.id !== +seg[1]); await saveStore(env, s); return json({ ok: true }); }
+      }
+      if (path === '/admin/settings') {
+        if (M === 'GET') return json(adminSettings(s));
+        if (M === 'PUT') {
+          const b = await body(), n = (v, d) => { const x = Number(v); return x >= 0 && isFinite(x) ? x : d; }, st = s.settings;
+          Object.assign(st, { storeName: str(b.storeName, 60) || st.storeName, phone: str(b.phone, 30), whatsapp: str(b.whatsapp, 15).replace(/\D/g, '') || st.whatsapp, email: str(b.email, 120), address: str(b.address, 300), shippingFee: n(b.shippingFee, st.shippingFee), freeShippingAbove: n(b.freeShippingAbove, st.freeShippingAbove), pricesIncludeGst: b.pricesIncludeGst !== false, lowStock: Math.floor(n(b.lowStock, st.lowStock)) });
+          if ('codEnabled' in b) { st.codEnabled = b.codEnabled !== false; st.codFee = n(b.codFee, st.codFee); }
+          await saveStore(env, s); return json(adminSettings(s));
+        }
+      }
+    }
+    return fail('Not found', 404);
+  } catch (e) {
+    if (e instanceof HttpError) return fail(e.message, e.status);
+    console.error(e); return fail('Something went wrong', 500);
+  }
+}
