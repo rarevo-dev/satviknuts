@@ -165,7 +165,7 @@ export async function onRequest({ request, env, params }) {
     }
     if (M === 'POST' && path === '/orders') {
       const b = await body(), c = b.customer || {};
-      const cu = { name: str(c.name, 80), mob: str(c.mob, 10), email: str(c.email, 120), house: str(c.house, 120), street: str(c.street, 200), city: str(c.city, 80), state: str(c.state, 80), pin: str(c.pin, 6), land: str(c.land, 120) };
+      const cu = { name: str(c.name, 80), mob: String(c.mob || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10), email: str(c.email, 120), house: str(c.house, 120), street: str(c.street, 200), city: str(c.city, 80), state: str(c.state, 80), pin: str(c.pin, 6), land: str(c.land, 120) };
       let bad = cu.name.length < 2 || !/^[6-9]\d{9}$/.test(cu.mob) || (cu.email && !/^\S+@\S+\.\S+$/.test(cu.email)) || !/^\d{6}$/.test(cu.pin) || ['house', 'street', 'city', 'state'].some(k => !cu[k]);
       if (bad) return fail('Please check your delivery details');
       if (s.settings.codEnabled === false) return fail('Ordering is paused right now. Please contact us on WhatsApp.');
@@ -178,7 +178,7 @@ export async function onRequest({ request, env, params }) {
     }
     if (M === 'GET' && path === '/orders/track') {
       const o = await getOrder(env, str(url.searchParams.get('id'), 40).toUpperCase());
-      if (!o || o.customer.mob !== str(url.searchParams.get('mob'), 10)) return fail('No order found for that ID and mobile number.', 404);
+      if (!o || o.customer.mob !== String(url.searchParams.get('mob') || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '')) return fail('No order found for that ID and mobile number.', 404);
       return json({ id: o.id, total: o.total, pay: o.pay, payStatus: o.payStatus, status: o.status, cancelled: o.cancelled, steps: STEPS, date: o.date });
     }
     if (M === 'POST' && path === '/messages') {
