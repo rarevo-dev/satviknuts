@@ -1,0 +1,9 @@
+{
+  "name": "satvik-nuts-store",
+  "version": "1.0.0",
+  "description": "Satvik Nuts – Premium Dry Fruits storefront + admin panel (Node.js)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "seed": "node scripts/seed.js --force", "test": "node scripts/smoke-test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.19.2", "multer": "^1.4.5-lts.1" }
+}
