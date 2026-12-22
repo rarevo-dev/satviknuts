@@ -61,7 +61,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
 const dt=d=>new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;(document.querySelector('dialog[open]')||document.body).append(t);setTimeout(()=>t.remove(),err?7000:2600)}
 async function api(url,method='GET',body){
   const o={method,headers:{},credentials:'same-origin'};
   if(body instanceof FormData)o.body=body;else if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
@@ -189,7 +189,7 @@ function orderDlg(o){const d=$('#dlg'),c=o.customer;
  if($('#ou'))$('#ou').onclick=()=>upd($('#os').value);
  const pay=async v=>{try{await api('/api/admin/orders/'+encodeURIComponent(o.id),'PATCH',{payStatus:v});toast('Payment updated');d.close();if(view==='orders')V.orders();else if(view==='dash')V.dash()}catch(e){toast(e.message,1)}};
  if($('#opr'))$('#opr').onclick=()=>pay('paid');if($('#orf'))$('#orf').onclick=()=>pay('refunded');
- const srGo=async(p,b)=>{b.disabled=true;b.textContent='Please wait…';try{const n=await api('/api/admin/orders/'+encodeURIComponent(o.id)+'/'+p,'POST',{});toast(p==='shiprocket'?'Sent to Shiprocket':'Tracking updated');const i=S.all?S.all.findIndex(x=>x.id===n.id):-1;if(i>=0)S.all[i]=n;orderDlg(n);if(S.redrawOrders)S.redrawOrders()}catch(e){toast(e.message,1);b.disabled=false;b.textContent=p==='shiprocket'?'Send to Shiprocket':'Refresh tracking'}};
+ const srGo=async(p,b)=>{b.disabled=true;b.textContent='Please wait…';try{const n=await api('/api/admin/orders/'+encodeURIComponent(o.id)+'/'+p,'POST',{});toast(p==='shiprocket'?'Sent to Shiprocket':'Tracking updated');const i=S.all?S.all.findIndex(x=>x.id===n.id):-1;if(i>=0)S.all[i]=n;orderDlg(n);if(S.redrawOrders)S.redrawOrders()}catch(e){toast(e.message,1);b.disabled=false;b.textContent=p==='shiprocket'?'Send to Shiprocket':'Refresh tracking';let m=document.getElementById('srerr');if(!m){m=document.createElement('div');m.id='srerr';m.className='alert bad';m.style.marginTop='10px';b.parentElement.after(m)}m.textContent='⚠ '+e.message}};
  if($('#srp'))$('#srp').onclick=e=>srGo('shiprocket',e.target);if($('#srs'))$('#srs').onclick=e=>srGo('shiprocket-sync',e.target);
  if($('#oc'))$('#oc').onclick=()=>{if(confirm('Cancel this order? Items will be returned to stock and the customer will see it as cancelled.'))upd('cancelled')}}
 
