@@ -5,8 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--g:#79A943;--dg:#365C2B;--cream:#FAF8F0;--bg:#f4f2ea;--card:#fff;--tx:#242424;--mu:#777;--line:#e6e1d0;--red:#c0392b;--amber:#b7791f;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#12150f;--cream:#1e2219;--card:#1a1e15;--tx:#f1efe6;--mu:#9aa08c;--line:#32392a;--dg:#a6d070;color-scheme:dark}}
+:root{--g:#79A943;--dg:#365C2B;--cream:#F9F5EF;--bg:#F9F5EF;--card:#fff;--tx:#242424;--mu:#777;--line:#e6e1d0;--red:#c0392b;--amber:#b7791f;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 'DM Sans',system-ui,sans-serif}
 h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -19,10 +18,10 @@ textarea{resize:vertical;min-height:80px}label{display:block;font-size:12px;font
 .lbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px;width:min(380px,100%);box-shadow:0 20px 50px #0002}
 .lbox h1{font-size:26px;color:var(--dg);margin-bottom:4px}.lbox .f{margin-top:14px}
 .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-aside{background:#365C2B;color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+aside{background:#F3ECE0;color:#365C2B;border-right:1px solid #e6dcc8;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 aside .logo{font:600 21px 'Fraunces',serif;padding:0 10px 18px}aside .logo small{display:block;font:500 11px 'DM Sans';opacity:.7;letter-spacing:.1em;text-transform:uppercase}
-aside a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;color:#fff;text-decoration:none;opacity:.85;cursor:pointer}
-aside a:hover{background:#ffffff1a;opacity:1}aside a.on{background:#fff;color:#365C2B;opacity:1;font-weight:600}
+aside a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;color:#365C2B;text-decoration:none;opacity:.85;cursor:pointer}
+aside a:hover{background:#365C2B14;opacity:1}aside a.on{background:#365C2B;color:#fff;opacity:1;font-weight:600}
 aside a i{font-style:normal;background:#c6a45a;color:#242424;border-radius:99px;font-size:11px;padding:0 7px;font-weight:700}
 aside .sp{flex:1}
 main{padding:28px;min-width:0}main>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}main h1{font-size:28px}
@@ -175,7 +174,7 @@ const orderTable=l=>`<div class="tw"><table><thead><tr><th>Order</th><th>Date</t
 function bindOrderBtns(list){S.orders=list;$$('[data-o]').forEach(b=>b.onclick=()=>orderDlg(S.orders.find(o=>o.id===b.dataset.o)))}
 V.orders=async()=>{const d=await api('/api/admin/orders');S.all=d.orders;let f='all';
  const draw=()=>{const l=S.all.filter(o=>f==='all'||(f==='cancelled'?o.cancelled:!o.cancelled&&o.status==f));
-  $('#mn').innerHTML=head('Orders')+`<div class="bar">${[['all','All'],['0','New'],['1','Confirmed'],['2','Processing'],['3','Packed'],['4','Shipped'],['5','Out for delivery'],['6','Delivered'],['cancelled','Cancelled']].map(([k,l])=>`<span class="chip ${f===k?'on':''}" data-f="${k}">${l}</span>`).join('')}</div><div class="box">${l.length?orderTable(l):'<div class="ctr">No orders here.</div>'}</div>`;
+  $('#mn').innerHTML=head('Orders')+`<div class="bar">${[['all','All'],['0','New'],['1','Confirmed'],['2','Processing'],['3','Packed'],['4','Shipped'],['5','Out for delivery'],['6','Delivered'],['cancelled','Cancelled']].map(([k,l])=>`<span class="chip ${f===k?'on':''}" data-f="${k}">${l} (${S.all.filter(o=>k==='all'||(k==='cancelled'?o.cancelled:!o.cancelled&&o.status==k)).length})</span>`).join('')}</div><div class="box">${l.length?orderTable(l):'<div class="ctr">No orders here.</div>'}</div>`;
   $$('[data-f]').forEach(c=>c.onclick=()=>{f=c.dataset.f;draw()});bindOrderBtns(l)};draw();S.redrawOrders=draw};
 function orderDlg(o){const d=$('#dlg'),c=o.customer;
  d.innerHTML=`<div class="dh"><h2>Order ${esc(o.id)}</h2><button class="btn s" id="cx">Close</button></div><div class="db">
