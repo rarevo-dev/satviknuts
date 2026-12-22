@@ -147,7 +147,84 @@ function cleanProduct(s, b, id) {
   return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active };
 }
 const dropImage = (env, url) => { const m = /^\/uploads\/([\w-]+)$/.exec(url || ''); return m ? env.DB.prepare('DELETE FROM images WHERE id=?').bind(m[1]).run() : null; };
-const adminSettings = s => ({ ...s.settings, onlineEnabled: false, rzpReady: false, rzpKeyId: '', rzpSecretSet: false, rzpWebhookSet: false });
+const adminSettings = s => ({ ...s.settings, srPassword: undefined, srPasswordSet: !!s.settings.srPassword, onlineEnabled: false, rzpReady: false, rzpKeyId: '', rzpSecretSet: false, rzpWebhookSet: false });
+
+/* ---------- Shiprocket ---------- */
+const SR = env => (env.SHIPROCKET_BASE || 'https://apiv2.shiprocket.in/v1/external');
+const srCreds = (env, s) => ({ email: env.SHIPROCKET_EMAIL || s.settings.srEmail || '', password: env.SHIPROCKET_PASSWORD || s.settings.srPassword || '' });
+async function srToken(env, s, force) {
+  const c = srCreds(env, s);
+  if (!c.email || !c.password) throw new HttpError('Shiprocket is not connected. Add your Shiprocket API user email and password in Settings.');
+  const row = await env.DB.prepare("SELECT v FROM kv WHERE k='sr_token'").first();
+  if (!force && row) { const t = JSON.parse(row.v); if (t.email === c.email && t.exp > Date.now()) return t.token; }
+  const r = await fetch(SR(env) + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.token) throw new HttpError('Shiprocket login failed: ' + (j.message || r.status) + '. Check the API user email/password in Settings.');
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('sr_token', ?)").bind(JSON.stringify({ token: j.token, email: c.email, exp: Date.now() + 8 * 864e5 })).run();
+  return j.token;
+}
+async function srCall(env, s, method, path, body) {
+  for (let i = 0; i < 2; i++) {
+    const tok = await srToken(env, s, i > 0);
+    const r = await fetch(SR(env) + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401 && i === 0) continue;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = j.errors ? Object.values(j.errors).flat().join(' ') : ''; throw new HttpError('Shiprocket: ' + (j.message || r.status) + (e ? ' – ' + e : '')); }
+    return j;
+  }
+}
+const packKg = label => { const m = /([\d.]+)\s*(kg|g)/i.exec(label || ''); return m ? (m[2].toLowerCase() === 'kg' ? +m[1] : +m[1] / 1000) : 0.25; };
+async function srPush(env, s, o) {
+  if (o.sr && o.sr.orderId) throw new HttpError('This order is already in Shiprocket (#' + o.sr.orderId + ').');
+  const st = s.settings, c = o.customer;
+  if (!st.srPickup) throw new HttpError('Add your Shiprocket pickup location name in Settings first.');
+  const kg = Math.max(0.5, Math.round((o.items.reduce((a, l) => a + packKg(l.w) * l.q, 0) * 1.1) * 100) / 100);
+  const [first, ...rest] = c.name.split(' ');
+  const d = new Date(o.date), p2 = n => String(n).padStart(2, '0');
+  const ist = new Date(d.getTime() + 5.5 * 3600e3);
+  const body = {
+    order_id: o.id, order_date: `${ist.getUTCFullYear()}-${p2(ist.getUTCMonth() + 1)}-${p2(ist.getUTCDate())} ${p2(ist.getUTCHours())}:${p2(ist.getUTCMinutes())}`,
+    pickup_location: st.srPickup, channel_id: '', comment: o.payNote || '',
+    billing_customer_name: first, billing_last_name: rest.join(' '), billing_address: c.house + ', ' + c.street, billing_address_2: c.land ? 'Near ' + c.land : '',
+    billing_city: c.city, billing_pincode: c.pin, billing_state: c.state, billing_country: 'India', billing_email: c.email || st.email || 'orders@satviknuts.com', billing_phone: c.mob,
+    shipping_is_billing: true,
+    order_items: o.items.map(l => ({ name: l.name + ' (' + l.w + ')', sku: l.sku + '-' + l.w.replace(/\s+/g, ''), units: l.q, selling_price: l.price, discount: 0, tax: l.gstRate || 0, hsn: '' })),
+    payment_method: o.payStatus === 'paid' ? 'Prepaid' : 'COD',
+    shipping_charges: o.shipping || 0, giftwrap_charges: 0, transaction_charges: o.codFee || 0, total_discount: 0, sub_total: o.total,
+    length: +st.srL || 20, breadth: +st.srB || 15, height: +st.srH || 10, weight: kg,
+  };
+  const j = await srCall(env, s, 'POST', '/orders/create/adhoc', body);
+  o.sr = { orderId: j.order_id, shipmentId: j.shipment_id, status: j.status || 'NEW', awb: j.awb_code || '', courier: j.courier_name || '', at: now() };
+  if (o.status < 1 && !o.cancelled) o.status = 1;
+  return o;
+}
+async function srSync(env, s, o) {
+  if (!o.sr || !o.sr.orderId) throw new HttpError('Send this order to Shiprocket first.');
+  try {
+    const j = await srCall(env, s, 'GET', '/orders/show/' + o.sr.orderId);
+    const d = j.data || {}, sh = (d.shipments && (Array.isArray(d.shipments) ? d.shipments[0] : d.shipments)) || {};
+    o.sr.status = d.status || o.sr.status; o.sr.awb = sh.awb || d.awb_code || o.sr.awb; o.sr.courier = sh.courier || d.courier_name || o.sr.courier;
+  } catch (e) { if (!o.sr.shipmentId) throw e; }
+  if (o.sr.shipmentId) {
+    try {
+      const t = await srCall(env, s, 'GET', '/courier/track/shipment/' + o.sr.shipmentId);
+      const td = (t && t.tracking_data) || (t && t[o.sr.shipmentId] && t[o.sr.shipmentId].tracking_data) || {};
+      const tr = (td.shipment_track || [])[0] || {};
+      if (tr.awb_code) o.sr.awb = tr.awb_code; if (tr.courier_name) o.sr.courier = tr.courier_name;
+      if (tr.current_status) o.sr.status = tr.current_status;
+      if (td.track_url) o.sr.trackUrl = td.track_url;
+    } catch (_) {}
+  }
+  const S = String(o.sr.status || '').toUpperCase();
+  if (!o.cancelled) {
+    if (/DELIVERED/.test(S) && !/UNDELIVERED|RTO/.test(S)) { o.status = 6; o.payStatus = 'paid'; }
+    else if (/OUT FOR DELIVERY/.test(S)) o.status = Math.max(o.status, 5);
+    else if (/SHIPPED|IN TRANSIT|PICKED UP|REACHED/.test(S)) o.status = Math.max(o.status, 4);
+    else if (/PICKUP|MANIFEST|AWB|READY/.test(S)) o.status = Math.max(o.status, 3);
+  }
+  o.sr.syncedAt = now();
+  return o;
+}
 
 /* ---------- router ---------- */
 export async function onRequest({ request, env, params }) {
@@ -174,12 +251,13 @@ export async function onRequest({ request, env, params }) {
       const id = 'SN' + Date.now().toString(36).toUpperCase() + randHex(1).toUpperCase();
       const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: 'COD', payStatus: 'due', status: 0, cancelled: false, date: now() };
       await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+      if (s.settings.srAuto && s.settings.srPickup) { try { await srPush(env, s, o); await putOrder(env, o).run(); } catch (e) { o.srError = e.message; await putOrder(env, o).run(); } }
       return json({ id, total: o.total, pay: 'COD' });
     }
     if (M === 'GET' && path === '/orders/track') {
       const o = await getOrder(env, str(url.searchParams.get('id'), 40).toUpperCase());
       if (!o || o.customer.mob !== String(url.searchParams.get('mob') || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '')) return fail('No order found for that ID and mobile number.', 404);
-      return json({ id: o.id, total: o.total, pay: o.pay, payStatus: o.payStatus, status: o.status, cancelled: o.cancelled, steps: STEPS, date: o.date });
+      return json({ id: o.id, total: o.total, pay: o.pay, payStatus: o.payStatus, status: o.status, cancelled: o.cancelled, steps: STEPS, date: o.date, awb: o.sr && o.sr.awb || '', courier: o.sr && o.sr.courier || '', trackUrl: o.sr && o.sr.awb ? (o.sr.trackUrl || 'https://shiprocket.co/tracking/' + o.sr.awb) : '' });
     }
     if (M === 'POST' && path === '/messages') {
       const b = await body(), m = { id: crypto.randomUUID(), name: str(b.name, 80), phone: str(b.phone, 20), email: str(b.email, 120), message: str(b.message, 2000), date: now() };
@@ -242,6 +320,11 @@ export async function onRequest({ request, env, params }) {
       }
       if (seg[0] === 'orders') {
         if (M === 'GET' && !seg[1]) return json({ orders: await allOrders(env), steps: STEPS });
+        if (M === 'POST' && seg[1] && (seg[2] === 'shiprocket' || seg[2] === 'shiprocket-sync')) {
+          const o = await getOrder(env, seg[1]); if (!o) return fail('Not found', 404);
+          if (seg[2] === 'shiprocket') { if (o.cancelled) return fail('This order is cancelled.'); await srPush(env, s, o); delete o.srError; } else await srSync(env, s, o);
+          await putOrder(env, o).run(); return json(o);
+        }
         if (M === 'PATCH' && seg[1]) {
           const o = await getOrder(env, seg[1]); if (!o) return fail('Not found', 404);
           const b = await body(), ps = b.payStatus;
@@ -262,6 +345,7 @@ export async function onRequest({ request, env, params }) {
           await putOrder(env, o).run(); return json(o);
         }
       }
+      if (M === 'POST' && path === '/admin/shiprocket/test') { await srToken(env, s, true); return json({ ok: true }); }
       if (M === 'GET' && path === '/admin/dashboard') {
         const orders = await allOrders(env), live = orders.filter(o => !o.cancelled), low = [];
         const msgs = (await env.DB.prepare('SELECT COUNT(*) AS n FROM messages').first()).n;
@@ -285,6 +369,8 @@ export async function onRequest({ request, env, params }) {
           const b = await body(), n = (v, d) => { const x = Number(v); return x >= 0 && isFinite(x) ? x : d; }, st = s.settings;
           Object.assign(st, { storeName: str(b.storeName, 60) || st.storeName, phone: str(b.phone, 30), whatsapp: str(b.whatsapp, 15).replace(/\D/g, '') || st.whatsapp, email: str(b.email, 120), address: str(b.address, 300), shippingFee: n(b.shippingFee, st.shippingFee), freeShippingAbove: n(b.freeShippingAbove, st.freeShippingAbove), pricesIncludeGst: b.pricesIncludeGst !== false, lowStock: Math.floor(n(b.lowStock, st.lowStock)) });
           if ('codEnabled' in b) { st.codEnabled = b.codEnabled !== false; st.codFee = n(b.codFee, st.codFee); }
+          if ('srEmail' in b) { st.srEmail = str(b.srEmail, 120); st.srPickup = str(b.srPickup, 60); st.srAuto = !!b.srAuto; st.srL = n(b.srL, 20); st.srB = n(b.srB, 15); st.srH = n(b.srH, 10); if (b.srPassword) st.srPassword = str(b.srPassword, 120); }
+          if (b.clearSr) { st.srEmail = ''; st.srPassword = ''; await env.DB.prepare("DELETE FROM kv WHERE k='sr_token'").run(); }
           await saveStore(env, s); return json(adminSettings(s));
         }
       }
