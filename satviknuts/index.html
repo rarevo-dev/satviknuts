@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--g:#79A943;--dg:#365C2B;--cream:#FAF8F0;--bg:#fff;--tx:#242424;--gold:#C6A45A;--card:#fff;--line:#e9e4d3;--foot:#242424;--pri:#365C2B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171a14;--cream:#1e2219;--tx:#f1efe6;--card:#242a1e;--line:#39402f;--dg:#a6d070;color-scheme:dark}}
+:root{--g:#79A943;--dg:#365C2B;--cream:#F3ECE0;--bg:#F9F5EF;--tx:#242424;--gold:#C6A45A;--card:#fff;--line:#e9e4d3;--foot:#242424;--pri:#365C2B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
 *{box-sizing:inherit}html{scroll-behavior:smooth;scroll-padding-top:70px}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 DM Sans,system-ui,sans-serif}
 h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;line-height:1.15}
@@ -109,7 +109,7 @@ dialog{border:0;border-radius:18px;max-width:560px;width:92vw;background:var(--b
 
 .mq{overflow:hidden;white-space:nowrap;background:var(--pri);color:#fff;padding:14px 0;font:italic 600 22px 'Fraunces',serif}.mq div{display:inline-block;animation:mq 30s linear infinite}@keyframes mq{to{transform:translateX(-50%)}}
 .arc{position:relative;background:var(--cream);text-align:center;overflow:hidden;padding:30px 0 0}.arc svg{width:100%;max-width:900px;display:block;margin:auto}
-.arc .mid{position:absolute;left:0;right:0;bottom:8%;color:#fff}.arc .mid h2{font-size:clamp(26px,5vw,48px)}
+.arc .mid{position:relative;margin:-1px auto 0;width:calc(min(100vw,900px)*.7575);background:#365C2B;color:#fff;display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 6% 56px;border-radius:0 0 40px 40px}.arc .mid h2{font-size:clamp(26px,5vw,48px);color:#fff;margin:0;line-height:1.15}.arc .mid p{margin:0;max-width:440px}.arc .mid .btn{margin-top:6px}@media(max-width:600px){.arc .mid{width:100%;border-radius:0;padding:10px 6% 44px}}
 .fp{position:absolute;border-radius:50%;object-fit:cover;box-shadow:0 14px 30px #0004;border:4px solid #fff;width:clamp(80px,14vw,150px);aspect-ratio:1;will-change:transform}
 .imp{position:relative;max-width:1100px;margin:auto;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px #0003}.imp>img{width:100%;display:block;transition:transform 1.2s}.imp:hover>img{transform:scale(1.04)}
 .imp a{position:absolute;top:0;bottom:0;width:33.33%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6%;text-decoration:none}
@@ -141,7 +141,7 @@ dialog{border:0;border-radius:18px;max-width:560px;width:92vw;background:var(--b
 .wbtn{background:#fff;color:#365C2B;border-radius:99px;padding:14px 30px;font:600 16px DM Sans;text-decoration:none;z-index:3;white-space:nowrap}
 @media(max-width:760px){.wb{flex-direction:column;padding-top:150px;text-align:center}.wi{right:auto;left:50%;margin-left:calc(min(330px,38vw)/-2);top:-70px}.lf{display:none}}
 @media(prefers-reduced-motion:reduce){.spin,.ob img,.lf{animation:none}.wi{transform:none;opacity:1}}
-h1,h2,h3{font-weight:600;letter-spacing:-.01em}body{font-feature-settings:'ss01'}.hero h1 i,.split h2,.pd h1{font-style:italic}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}body{font-feature-settings:'ss01'}.hero h1 i{font-style:italic}
 #hd{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:40;width:min(1180px,94vw);margin:10px auto -72px;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 22px;border-radius:99px;transition:transform .4s,height .3s}
 #hd:before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 8px 30px #0001;z-index:-1;transition:box-shadow .3s}
 #hd.sc{height:54px}#hd.sc:before{box-shadow:0 14px 36px #0003}#hd.hide{transform:translateY(-140%)}
@@ -168,7 +168,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}body{font-feature-settings:'ss01'
 @keyframes ty{0%{transform:translateY(0) rotate(0);opacity:0;animation-timing-function:cubic-bezier(.15,.7,.4,1)}6%{opacity:1}45%{transform:translateY(var(--h)) rotate(calc(var(--r)*.45));animation-timing-function:cubic-bezier(.55,0,.85,.4)}88%{opacity:1}100%{transform:translateY(10px) rotate(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){.sp{display:none}}
 /* white bands so the dark theme has some light sections */
-.lt{--bg:#fff;--cream:#FAF8F0;--tx:#242424;--card:#fff;--line:#e9e4d3;--dg:#365C2B;background:#fff;color:#242424}
+.lt{--bg:#F9F5EF;--cream:#F3ECE0;--tx:#242424;--card:#fff;--line:#e9e4d3;--dg:#365C2B;background:#F9F5EF;color:#242424}
 .stk{--D:min(320px,58vw)}
 #sn span{display:inline-block;animation:lt .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lt{from{transform:translateY(60%) rotate(10deg);opacity:0}}
 #sd span{display:block;animation:fi .6s both}@keyframes fi{from{opacity:0;transform:translateY(10px)}}
@@ -176,7 +176,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}body{font-feature-settings:'ss01'
 .ringw svg{width:100%;height:100%}.ringw text{font:600 10.5px 'DM Sans';fill:#fff;stroke:var(--sc);stroke-width:3px;paint-order:stroke}
 #bits{position:absolute;left:50%;top:58%;width:0;height:0;z-index:3;pointer-events:none}
 #bits i{position:absolute;width:24px;height:15px;border-radius:50%;background:var(--bc,#F0DDB4);margin:-7px 0 0 -12px;transform:rotate(var(--a)) translateX(calc(var(--D)*.8)) rotate(calc(var(--a)*2));box-shadow:0 4px 8px #0003}
-.cn2{position:absolute;right:6vw;top:14vh;color:#fff;font:600 16px 'DM Sans';letter-spacing:.2em}
+.cn2{position:absolute;right:6vw;top:14vh;color:#365C2B;font:600 16px 'DM Sans';letter-spacing:.2em}
 .pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:#0002}.pb i{display:block;height:100%;background:var(--g);transform-origin:left;transform:scaleX(0)}
 .badges{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;max-width:1100px;margin:auto;text-align:center}@media(max-width:800px){.badges{grid-template-columns:repeat(3,1fr)}}
 .badge img{width:64px;height:64px;object-fit:contain;margin:0 auto 10px;background:#fff;border-radius:50%;padding:10px;box-shadow:0 8px 20px #0001}.badge b{font-size:13px}
@@ -220,6 +220,24 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}body{font-feature-settings:'ss01'
 .fbad span{display:flex;align-items:center;gap:10px;font-size:13px}.fbad img{width:34px;height:34px;background:#fff;border-radius:50%;padding:5px}
 .fbot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;max-width:1150px;margin:auto;padding:20px 0 26px;font-size:12px;opacity:.65}
 @media(prefers-reduced-motion:reduce){.pc,.js{opacity:1;transform:none}.jl>i{transform:none}.jc svg{stroke-dashoffset:0}}
+
+/* cream theme in place of heavy green */
+.mq{background:#EFE6D6!important;color:#365C2B!important}
+.stk .tp h2{color:#365C2B!important}.ringw text{fill:#365C2B!important;stroke:var(--sc)!important}
+.wb{background:#EFE6D6!important}.wb .wt,.wb .wt *{color:#365C2B!important}
+.offer:before{background:#F9F5EFe6!important}.offer h2,.offer p{color:#242424!important}
+.ft{background:#EFE6D6!important;color:#3a3a3a!important}.ft .ftw>div>a,.ft .ftw>div>span{color:#3a3a3a!important}.ft .ftw>div>a:hover{color:#365C2B!important}
+.ft h4{color:#365C2B!important}.flogo{color:#365C2B!important}.fbad,.fbot{border-color:#365C2B22!important}.fbad img{border:1px solid #e6dcc8}
+.fwa{color:#fff!important}
+/* standard font for product titles */
+.pd h1{font-family:'DM Sans',system-ui,sans-serif!important;font-style:normal!important;font-weight:700;letter-spacing:-.02em}
+/* about page */
+.ab{max-width:1050px}.ab-h{text-align:center;max-width:760px;margin:0 auto 40px}.ab-k{font:600 12px DM Sans;letter-spacing:.18em;text-transform:uppercase;color:var(--g);margin:0}
+.ab-h h1{font-size:clamp(32px,5vw,50px);margin:6px 0 14px;color:#365C2B}.ab-s{margin-bottom:40px;align-items:center}.ab-s img{border-radius:22px}
+.ab-c{background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px clamp(20px,4vw,40px);margin-bottom:24px}.ab-c h2{color:#365C2B;margin-bottom:6px}
+.ab-l{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.ab-l li{background:#F9F5EF;border-radius:16px;padding:18px 18px 18px 52px;position:relative}.ab-l li:before{content:"✓";position:absolute;left:16px;top:16px;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ab-l b{display:block;color:#242424;margin-bottom:4px}.ab-l span{font-size:14px;color:#555}
 </style></head><body>
 <header id="hd"><a href="#/" class="logo" style="text-decoration:none;display:flex;align-items:center;gap:8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round"><path d="M12 21V9M12 9C12 5 9 3 5 3c0 4 3 6 7 6M12 13c0-4 3-6 7-6 0 4-3 6-7 6"/></svg>Satvik Nuts</a>
 <nav id="nav"><i class="ind"></i><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/products" data-dd="1">Our Products ▾</a><a href="#/quality">Our Quality</a><a href="#/about">About Us</a><a href="#/contact">Contact</a>
@@ -295,7 +313,7 @@ R.home=()=>{const best=P.filter(p=>p.pr).concat(P.filter(p=>!p.pr)).slice(0,8);r
 <div class="strip"><a href="#/shop/cashew"><img src="${PI}cashew.jpg" alt="Satvik cashew pouches"></a><a href="#/shop/almond"><img src="${PI}almonds.jpg" alt="Satvik almond pouches"></a><a href="#/shop/pista"><img src="${PI}pista.jpg" alt="Satvik pista pouches"></a><a href="#/shop/walnut"><img src="${PI}walnuts.jpg" alt="Satvik walnut pouches"></a></div>
 <div class="mq"><div>${"ALMONDS ✦ CASHEWS ✦ PISTACHIOS ✦ WALNUTS ✦ RAISINS ✦ BERRIES ✦ SEEDS ✦ ".repeat(8)}</div></div>
 <section class="arc lt" style="padding-bottom:0"><svg viewBox="0 0 800 430" aria-label="Natural goodness"><path id="ap" d="M 40 430 A 360 360 0 0 1 760 430" fill="none"/><text fill="#79A943" font-family="Fraunces,serif" font-style="italic" font-size="46"><textPath href="#ap" startOffset="0%"><animate attributeName="startOffset" from="0%" to="-50%" dur="40s" repeatCount="indefinite"/>NATURAL GOODNESS ✦ PREMIUM SELECTION ✦ EVERYDAY NUTRITION ✦ NATURAL GOODNESS ✦ PREMIUM SELECTION ✦ EVERYDAY NUTRITION ✦ NATURAL GOODNESS ✦ PREMIUM SELECTION ✦ EVERYDAY NUTRITION ✦ </textPath></text><circle cx="400" cy="560" r="330" fill="#365C2B"/></svg>
-<img class="fp" data-p=".25" style="left:8%;top:38%" src="${I[6]}" alt=""><img class="fp" data-p="-.2" style="left:50%;margin-left:calc(clamp(80px,14vw,150px)/-2);top:6%" src="${I[2]}" alt=""><img class="fp" data-p=".3" style="right:8%;top:40%" src="${I[8]}" alt="">
+<img class="fp" data-p=".25" style="left:8%;top:38%" src="${PI}cashew.jpg" alt=""><img class="fp" data-p="-.2" style="left:50%;margin-left:calc(clamp(80px,14vw,150px)/-2);top:6%" src="${I[2]}" alt=""><img class="fp" data-p=".3" style="right:8%;top:40%" src="${I[8]}" alt="">
 <div class="mid"><h2>Naturally delicious</h2><p style="opacity:.85">Nuts, seeds and dried fruits, packed with care.</p><a class="btn" href="#/products" style="color:#fff;border-color:#fff">Our products</a></div></section>
 <section>${head("Meet the Collection","Tap a pouch to shop")}<div class="coll rv">${[["cashew","Cashew","cashew"],["almonds","Almonds","almond"],["pista","Pista","pista"]].map(([f,n,q],i)=>`<a class="pc" href="#/shop/${q}" style="--i:${i}"><div class="pci"><img src="${PI}${f}.jpg" alt="Satvik Nuts ${n} pouch"></div><div class="pcb"><h3>${n}</h3><span class="muted">250 g · 500 g · 1 kg</span><b>From ₹249</b><span class="pcs">Shop ${n.toLowerCase()} →</span></div></a>`).join("")}</div></section>
 <div class="story" id="story"><div class="stk"><div class="tp"><h2 id="sn">Cashew</h2></div><div class="bt"><p id="sd"></p><a class="btn p" id="sl2" href="#/shop/cashew">Shop now</a></div><div class="ringw"><svg id="ring" viewBox="0 0 200 200"><defs><path id="rp" d="M100,100 m-90,0 a90,90 0 1,1 180,0 a90,90 0 1,1 -180,0"/></defs><text><textPath href="#rp" id="rt" textLength="560" lengthAdjust="spacing"></textPath></text></svg></div><div class="disc" id="disc"></div><div id="bits">${Array.from({length:10},(_,i)=>`<i style="--a:${i*36}deg"></i>`).join("")}</div><div class="cn2" id="cn2">01 / 03</div><div class="dots"><i></i><i></i><i></i></div><div class="pb"><i id="pbar"></i></div></div></div>
@@ -308,7 +326,7 @@ R.home=()=>{const best=P.filter(p=>p.pr).concat(P.filter(p=>!p.pr)).slice(0,8);r
 <section class="ing2" id="ig"><div class="h"><h2>Signature Ingredients</h2><p class="muted">Tap an ingredient to see which products use it</p></div><div class="orb"><div class="spin">${IG.map((x,i)=>`<button class="ob" data-ig="${i}" style="--a:${i*36}deg" aria-label="${x[0]}"><img src="${I[x[1]]}" alt="${x[0]}"></button>`).join("")}</div><div class="core"><img id="ci" src="${I[20]}" alt=""></div></div><div class="igi" id="igi"></div></section>
 <section class="lt" style="background:#fff"><div class="split"><img src="${I[5]}" alt=""><div><h2>Why choose us?</h2><p>Carefully selected ingredients, blends made from clearly listed ingredients, and packs you can order in the weight you need.</p><a class="btn p" href="#/about" style="margin-left:0">About us</a></div></div></section>
 <section style="padding:60px 5vw 20px"><div class="wb rv"><div class="wt"><p>Unfold the goodness of</p><h2>NATURAL<br>WALNUTS</h2></div><span class="lf">🍃</span><span class="lf l2">🍃</span><img class="wi" src="${I[40]}" alt="Walnuts"><a class="wbtn" href="#/shop/walnut">Explore now</a></div></section><section>${head("What Customers Say")}${tests()}</section>
-<section style="background:var(--pri);color:#fff;text-align:center"><h2 style="margin-bottom:14px">Join our newsletter</h2><div class="news"><input id="nl" placeholder="Your email address" aria-label="Email"><button class="btn" style="color:#fff;border-color:#fff" data-act="nl">Get offers on WhatsApp</button></div></section>
+<section style="background:#EFE6D6;color:#242424;text-align:center"><h2 style="margin-bottom:14px;color:#365C2B">Join our newsletter</h2><div class="news"><input id="nl" placeholder="Your email address" aria-label="Email"><button class="btn" style="color:#fff;border-color:#fff" data-act="nl">Get offers on WhatsApp</button></div></section>
 <section>${head("Quick Contact")}${contact()}</section>`};
 R.shop=a=>{const q=(a||"").toLowerCase();return `<div class="pg"><h1>Shop</h1><div class="bar"><input id="sq" placeholder="Search products" value="${(a||"").replace(/[&<"]/g,c=>"&#"+c.charCodeAt(0)+";")}"></div><div id="sl">${grid(P.filter(p=>p.n.toLowerCase().includes(q)))}</div></div>`};
 R.products=c=>`<div class="pg"><h1>Our Products</h1><div class="bar"><a class="chip ${c?"":"on"}" href="#/products">All</a>${Object.entries(CATS).map(([k,v])=>`<a class="chip ${c==k?"on":""}" href="#/products/${k}">${v}</a>`).join("")}</div>${Object.entries(CATS).filter(([k])=>!c||c==k).map(([k,v])=>{const l=P.filter(p=>p.c==k);return `<h2 style="margin:20px 0">${v}</h2>${grid(l)}`}).join("")}</div>`;
@@ -335,7 +353,7 @@ const payLbl=j=>j.pay==="COD"?(j.payStatus==="paid"?"Cash on Delivery · paid":"
 const STEPS=["Order Placed","Order Confirmed","Processing","Packed","Shipped","Out for Delivery","Delivered"];
 R.track=id=>`<div class="pg" style="max-width:640px"><h1>Track Your Order</h1><div class="box"><div class="f"><div><input id="ti" placeholder="Order ID" value="${esc(id||ls.get("lastOrder",""))}"></div><div><input id="tm" placeholder="Mobile number" value="${esc(ls.get("lastMob",""))}"></div></div><p><button class="btn p" data-act="track">Track</button><a class="btn" href="${wa("Hi, please share the status of my order")}" target="_blank" rel="noopener">${WAI} Ask on WhatsApp</a></p><div id="tr"></div></div></div>`;
 R.quality=()=>`<div class="pg"><h1>Our Quality</h1>${quality()}</div>`;
-R.about=()=>`<div class="pg"><h1>About Us</h1><div class="split"><img src="${I[5]}" alt=""><div><h2>Satvik Nuts</h2><p>We bring you premium nuts, seeds, dried fruits and natural blends.</p></div></div></div>`;
+R.about=()=>`<div class="pg ab"><div class="ab-h rv"><p class="ab-k">About Us</p><h1>Crafted by Hand. Perfected by Purity.</h1><p>Welcome to <b>Satvik Nuts</b>, where traditional craftsmanship meets modern hygiene. We are on a mission to bring you the finest, 100% natural handcrafted dry fruit mixes and healthy snacks, made with passion, prepared with love, and delivered straight to your home.</p></div><div class="split ab-s rv"><img src="${PI}mixnuts.jpg" alt="Satvik Nuts pouches"><div><h2>Our Story: Rooted in Tradition</h2><p>Every great product begins with a simple belief: <b>what you eat and consume should be as close to nature as possible</b>.</p><p>Our journey started right in our own kitchen, born out of a desire to create wholesome, handcrafted nourishment free from artificial chemicals, mass-produced shortcuts, and synthetic additives. We realised that true nutrition isn’t found on automated assembly lines – it lives in small batches, meticulous sorting, careful roasting, and the time-honoured touch of human hands.</p><p>Today, we partner directly with trusted stores to source the highest quality raw ingredients, transforming them into delicious, nutrient-dense products that fuel your everyday life.</p></div></div><div class="ab-c rv"><h2>Handcrafted with Care</h2><p class="muted">Mass production strips away character and nutrition. That’s why we do things differently:</p><ul class="ab-l"><li><b>Small-Batch Preparation</b><span>We make everything in limited batches to ensure maximum freshness, vibrant flavour, and optimal nutrient retention.</span></li><li><b>The Human Touch</b><span>From hand-sorting the finest nuts and seeds to stone-grinding, slow-roasting, and hand-packing, our team of skilled artisans oversees every single step.</span></li><li><b>Artisanal Quality</b><span>No rush, no artificial preservatives, and no shortcuts. Just pure, wholesome goodness crafted with care.</span></li></ul></div><div class="ab-c rv"><h2>Our Core Promise: Uncompromising Hygiene</h2><p class="muted">Because our products are handcrafted, <b>safety, sanitation, and hygiene are our non-negotiable priorities</b>. We believe purity outside is just as vital as purity inside.</p><ul class="ab-l"><li><b>Clean, Controlled Environment</b><span>All processing takes place in a certified, temperature-controlled, sanitised facility.</span></li><li><b>Strict Hygiene Protocols</b><span>Our team strictly follows personal protective guidelines – wearing protective headgear, face masks, gloves, and sanitised aprons at all times.</span></li><li><b>Triple-Level Hand Sorting</b><span>Every batch is thoroughly inspected, sifted, and cleaned by hand to remove impurities, foreign materials, or damaged pieces before processing.</span></li><li><b>Sterile &amp; Secure Packaging</b><span>We pack our products in food-grade, airtight, tamper-evident resealable pouches that seal in freshness and keep out moisture, dust, and contaminants.</span></li><li><b>FSSAI Certified Standards</b><span>We adhere strictly to national food safety guidelines, ensuring every bite is safe for your entire family, from toddlers to elders.</span></li></ul></div><p style="text-align:center;margin-top:30px"><a class="btn p" href="#/shop">Shop Satvik Nuts</a></p></div>`;
 R.contact=()=>`<div class="pg"><h1>Contact</h1>${contact()}</div>`;
 R.testimonials=()=>`<div class="pg"><h1>Customer Reviews</h1>${tests()}</div>`;
 R.nf=()=>`<div class="pg"><h1>Page not found</h1></div>`;
@@ -394,7 +412,7 @@ async function payOnline(j,btn,pf){const rz=j.razorpay,post=(u,b)=>fetch(u,{meth
  rp.on("payment.failed",r=>toast((r.error&&r.error.description)||"Payment failed. Please try again."));rp.open()}
 addEventListener("hashchange",route);addEventListener("scroll",()=>$$(".leaf").forEach(l=>l.style.transform=`translateY(${scrollY*l.dataset.p*5}px)`),{passive:true});
 
-const SS=[["Cashew","#365C2B","cashew","Creamy, crunchy cashews for everyday snacking.","cashew"],["Almond","#4E7F31","almonds","Crunchy almonds, ready for any time of day.","almond"],["Pistachio","#6F9E3A","pista","Pistachios with a rich, savoury bite.","pista"]];
+const SS=[["Cashew","#EFE6D6","cashew","Creamy, crunchy cashews for everyday snacking.","cashew"],["Almond","#EAE0CD","almonds","Crunchy almonds, ready for any time of day.","almond"],["Pistachio","#E6EAD6","pista","Pistachios with a rich, savoury bite.","pista"]];
 let sk=-1;
 const sp=()=>[[24,"c"],[51,"a"],[77,"p"]].map(([x,k])=>`<span class="sp" style="--x:${x}%">${Array.from({length:7},(_,i)=>{const set=NUTIMG[k],dx=Math.round(Math.random()*170-85),h=-Math.round(70+Math.random()*90),r=Math.round(Math.random()*500-250),z=(3+Math.random()*1.2).toFixed(2),du=(2.6+Math.random()*1.2).toFixed(2),fl=Math.random()<.5?-1:1;return `<b style="--dx:${dx}px;--d:${(i*.5+Math.random()*.4).toFixed(2)}s;--du:${du}s"><img src="${set[i%set.length]}" alt="" style="--h:${h}px;--r:${r}deg;--s:${z};scale:${fl} 1"></b>`}).join("")}</span>`).join("");
 const BC=["#F0DDB4","#C98A4B","#C9D96B"];
