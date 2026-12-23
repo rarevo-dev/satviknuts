@@ -147,7 +147,37 @@ function cleanProduct(s, b, id) {
   return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active };
 }
 const dropImage = (env, url) => { const m = /^\/uploads\/([\w-]+)$/.exec(url || ''); return m ? env.DB.prepare('DELETE FROM images WHERE id=?').bind(m[1]).run() : null; };
-const adminSettings = s => ({ ...s.settings, srPassword: undefined, srPasswordSet: !!s.settings.srPassword, onlineEnabled: false, rzpReady: false, rzpKeyId: '', rzpSecretSet: false, rzpWebhookSet: false });
+const adminSettings = (s, env, origin) => { const c = rzp(env, s); return { ...s.settings, srPassword: undefined, srPasswordSet: !!s.settings.srPassword, rzpKeySecret: undefined, rzpWebhookSecret: undefined, onlineEnabled: s.settings.onlineEnabled !== false, rzpKeyId: c.id, rzpSecretSet: !!c.sec, rzpWebhookSet: !!c.wh, rzpFromEnv: !!env.RAZORPAY_KEY_ID, rzpLive: /^rzp_live_/.test(c.id), rzpReady: c.on }; };
+
+/* ---------- Razorpay ---------- */
+const RZ = env => (env.RAZORPAY_API_BASE || 'https://api.razorpay.com/v1');
+const rzp = (env, s) => { const st = s.settings, id = env.RAZORPAY_KEY_ID || st.rzpKeyId || '', sec = env.RAZORPAY_KEY_SECRET || st.rzpKeySecret || '', wh = env.RAZORPAY_WEBHOOK_SECRET || st.rzpWebhookSecret || ''; return { id, sec, wh, on: !!(id && sec) && st.onlineEnabled !== false }; };
+async function hmacHex(secret, data) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
+}
+async function rzpCreate(env, c, paise, receipt) {
+  const r = await fetch(RZ(env) + '/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(c.id + ':' + c.sec) }, body: JSON.stringify({ amount: paise, currency: 'INR', receipt, notes: { order: receipt } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.id) throw new Error((j.error && j.error.description) || 'Gateway error ' + r.status);
+  return j;
+}
+function markPaid(o, paymentId) {
+  if (['paid', 'refund_due', 'refunded'].includes(o.payStatus)) return false;
+  o.paymentId = String(paymentId || ''); o.paidAt = now();
+  if (o.cancelled) o.payStatus = 'refund_due'; else { o.payStatus = 'paid'; if (o.status === 0) o.status = 1; }
+  return true;
+}
+async function afterPaid(env, s, o) {   // auto-send paid online orders to Shiprocket
+  if (o.payStatus === 'paid' && s.settings.srAuto && s.settings.srPickup && !(o.sr && o.sr.orderId)) { try { await srPush(env, s, o); delete o.srError; } catch (e) { o.srError = e.message; } }
+}
+async function sweepUnpaid(env, s) {   // release stock held by online orders not paid within 30 minutes
+  const cut = new Date(Date.now() - 30 * 60e3).toISOString();
+  const rows = (await env.DB.prepare('SELECT data FROM orders WHERE date < ?').bind(cut).all()).results.map(x => JSON.parse(x.data)).filter(o => o.pay === 'ONLINE' && o.payStatus === 'pending' && !o.cancelled);
+  if (!rows.length) return;
+  rows.forEach(o => { restock(s, o); o.cancelled = true; o.payStatus = 'unpaid'; o.cancelReason = 'Payment not completed'; });
+  await env.DB.batch([...rows.map(o => putOrder(env, o)), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+}
 
 /* ---------- Shiprocket ---------- */
 const SR = env => (env.SHIPROCKET_BASE || 'https://apiv2.shiprocket.in/v1/external');
@@ -178,6 +208,7 @@ async function srPush(env, s, o) {
   if (o.sr && o.sr.orderId) throw new HttpError('This order is already in Shiprocket (#' + o.sr.orderId + ').');
   const st = s.settings, c = o.customer;
   if (!st.srPickup) throw new HttpError('Add your Shiprocket pickup location name in Settings first.');
+  if (o.pay === 'ONLINE' && o.payStatus !== 'paid') throw new HttpError('This online order has not been paid yet.');
   const kg = Math.max(0.5, Math.round((o.items.reduce((a, l) => a + packKg(l.w) * l.q, 0) * 1.1) * 100) / 100);
   const [first, ...rest] = c.name.split(' ');
   const d = new Date(o.date), p2 = n => String(n).padStart(2, '0');
@@ -238,21 +269,63 @@ export async function onRequest({ request, env, params }) {
     /* ----- public ----- */
     if (M === 'GET' && path === '/store') {
       const st = s.settings;
-      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineEnabled: false }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
+      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineEnabled: rzp(env, s).on }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
     }
     if (M === 'POST' && path === '/orders') {
       const b = await body(), c = b.customer || {};
       const cu = { name: str(c.name, 80), mob: String(c.mob || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10), email: str(c.email, 120), house: str(c.house, 120), street: str(c.street, 200), city: str(c.city, 80), state: str(c.state, 80), pin: str(c.pin, 6), land: str(c.land, 120) };
       let bad = cu.name.length < 2 || !/^[6-9]\d{9}$/.test(cu.mob) || (cu.email && !/^\S+@\S+\.\S+$/.test(cu.email)) || !/^\d{6}$/.test(cu.pin) || ['house', 'street', 'city', 'state'].some(k => !cu[k]);
       if (bad) return fail('Please check your delivery details');
-      if (s.settings.codEnabled === false) return fail('Ordering is paused right now. Please contact us on WhatsApp.');
+      const method = b.pay === 'ONLINE' ? 'ONLINE' : 'COD', rz = rzp(env, s);
+      if (method === 'COD' && s.settings.codEnabled === false) return fail('Cash on Delivery is not available right now. Please choose online payment.');
+      if (method === 'ONLINE' && !rz.on) return fail('Online payment is not available right now. Please choose Cash on Delivery.');
+      await sweepUnpaid(env, s);
       const po = priceOrder(s, b.items);
       po.lines.forEach(l => { s.products.find(p => p.id === l.id).variants.find(v => v.label === l.w).stock -= l.q; });
       const id = 'SN' + Date.now().toString(36).toUpperCase() + randHex(1).toUpperCase();
-      const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: 'COD', payStatus: 'due', status: 0, cancelled: false, date: now() };
+      const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: method, payStatus: method === 'COD' ? 'due' : 'pending', status: 0, cancelled: false, date: now() };
       await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+      if (method === 'ONLINE') {
+        try {
+          const g = await rzpCreate(env, rz, Math.round(o.total * 100), id);
+          o.rzpOrderId = g.id; await putOrder(env, o).run();
+          return json({ id, total: o.total, pay: 'ONLINE', razorpay: { key: rz.id, orderId: g.id, amount: g.amount, name: s.settings.storeName } });
+        } catch (e) {
+          restock(s, o); o.cancelled = true; o.payStatus = 'unpaid'; o.cancelReason = 'Could not reach payment gateway';
+          await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+          console.error('Razorpay order failed', e.message);
+          return fail('Could not start the payment. Please try again, or choose Cash on Delivery.', 502);
+        }
+      }
       if (s.settings.srAuto && s.settings.srPickup) { try { await srPush(env, s, o); await putOrder(env, o).run(); } catch (e) { o.srError = e.message; await putOrder(env, o).run(); } }
       return json({ id, total: o.total, pay: 'COD' });
+    }
+    if (M === 'POST' && path === '/payments/verify') {
+      const b = await body(), c = rzp(env, s), o = await getOrder(env, str(b.id, 40));
+      if (!o || o.pay !== 'ONLINE' || !c.sec || !o.rzpOrderId || o.rzpOrderId !== b.razorpay_order_id) return fail('Order not found', 404);
+      if (!safeEq(await hmacHex(c.sec, o.rzpOrderId + '|' + String(b.razorpay_payment_id || '')), String(b.razorpay_signature || ''))) return fail('Payment could not be verified', 400);
+      if (markPaid(o, b.razorpay_payment_id)) await afterPaid(env, s, o);
+      await putOrder(env, o).run(); return json({ ok: true, id: o.id });
+    }
+    if (M === 'POST' && path === '/payments/abandon') {
+      const b = await body(), o = await getOrder(env, str(b.id, 40));
+      if (o && o.pay === 'ONLINE' && o.payStatus === 'pending' && !o.cancelled && o.rzpOrderId === b.razorpay_order_id) {
+        restock(s, o); o.cancelled = true; o.payStatus = 'unpaid'; o.cancelReason = 'Payment not completed';
+        await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+      }
+      return json({ ok: true });
+    }
+    if (M === 'POST' && path === '/payments/webhook') {
+      const c = rzp(env, s), sig = request.headers.get('x-razorpay-signature') || '', raw = await request.text();
+      if (!c.wh || !sig) return fail('Webhook not configured', 400);
+      if (!safeEq(await hmacHex(c.wh, raw), sig)) return fail('Bad signature', 400);
+      let ev = {}; try { ev = JSON.parse(raw); } catch {}
+      const pay = ev.payload && ev.payload.payment && ev.payload.payment.entity;
+      if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && pay && pay.order_id) {
+        const row = (await env.DB.prepare('SELECT data FROM orders ORDER BY date DESC LIMIT 500').all()).results.map(x => JSON.parse(x.data)).find(o => o.rzpOrderId === pay.order_id);
+        if (row && pay.status === 'captured' && pay.amount === Math.round(row.total * 100) && markPaid(row, pay.id)) { await afterPaid(env, s, row); await putOrder(env, row).run(); }
+      }
+      return json({ ok: true });
     }
     if (M === 'GET' && path === '/orders/track') {
       const o = await getOrder(env, str(url.searchParams.get('id'), 40).toUpperCase());
@@ -319,7 +392,7 @@ export async function onRequest({ request, env, params }) {
         v.stock = n; await saveStore(env, s); return json({ ok: true });
       }
       if (seg[0] === 'orders') {
-        if (M === 'GET' && !seg[1]) return json({ orders: await allOrders(env), steps: STEPS });
+        if (M === 'GET' && !seg[1]) { await sweepUnpaid(env, s); return json({ orders: await allOrders(env), steps: STEPS }); }
         if (M === 'POST' && seg[1] && (seg[2] === 'shiprocket' || seg[2] === 'shiprocket-sync')) {
           const o = await getOrder(env, seg[1]); if (!o) return fail('Not found', 404);
           if (seg[2] === 'shiprocket') { if (o.cancelled) return fail('This order is cancelled.'); await srPush(env, s, o); delete o.srError; } else await srSync(env, s, o);
@@ -364,14 +437,19 @@ export async function onRequest({ request, env, params }) {
         if (M === 'DELETE' && seg[1]) { s.testimonials = s.testimonials.filter(t => t.id !== +seg[1]); await saveStore(env, s); return json({ ok: true }); }
       }
       if (path === '/admin/settings') {
-        if (M === 'GET') return json(adminSettings(s));
+        if (M === 'GET') return json(adminSettings(s, env));
         if (M === 'PUT') {
           const b = await body(), n = (v, d) => { const x = Number(v); return x >= 0 && isFinite(x) ? x : d; }, st = s.settings;
           Object.assign(st, { storeName: str(b.storeName, 60) || st.storeName, phone: str(b.phone, 30), whatsapp: str(b.whatsapp, 15).replace(/\D/g, '') || st.whatsapp, email: str(b.email, 120), address: str(b.address, 300), shippingFee: n(b.shippingFee, st.shippingFee), freeShippingAbove: n(b.freeShippingAbove, st.freeShippingAbove), pricesIncludeGst: b.pricesIncludeGst !== false, lowStock: Math.floor(n(b.lowStock, st.lowStock)) });
           if ('codEnabled' in b) { st.codEnabled = b.codEnabled !== false; st.codFee = n(b.codFee, st.codFee); }
+          if ('onlineEnabled' in b) st.onlineEnabled = b.onlineEnabled !== false;
+          if ('rzpKeyId' in b && !env.RAZORPAY_KEY_ID) { const k = str(b.rzpKeyId, 60); if (k && !/^rzp_(test|live)_\w+$/.test(k)) throw new HttpError('Razorpay Key ID should start with rzp_live_ or rzp_test_'); st.rzpKeyId = k; }
+          if (str(b.rzpKeySecret, 80)) st.rzpKeySecret = str(b.rzpKeySecret, 80);
+          if (str(b.rzpWebhookSecret, 80)) st.rzpWebhookSecret = str(b.rzpWebhookSecret, 80);
+          if (b.clearRzp) { st.rzpKeyId = ''; st.rzpKeySecret = ''; st.rzpWebhookSecret = ''; }
           if ('srEmail' in b) { st.srEmail = str(b.srEmail, 120); st.srPickup = str(b.srPickup, 60); st.srAuto = !!b.srAuto; st.srL = n(b.srL, 20); st.srB = n(b.srB, 15); st.srH = n(b.srH, 10); if (b.srPassword) st.srPassword = str(b.srPassword, 120); }
           if (b.clearSr) { st.srEmail = ''; st.srPassword = ''; await env.DB.prepare("DELETE FROM kv WHERE k='sr_token'").run(); }
-          await saveStore(env, s); return json(adminSettings(s));
+          await saveStore(env, s); return json(adminSettings(s, env));
         }
       }
     }
