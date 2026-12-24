@@ -326,8 +326,10 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .hero .bowl img{transform:scale(1.16);transform-origin:center}
 
 /* featured slider v2 */
-.fs{position:relative;padding:60px 5vw 40px!important;overflow:hidden;background:#FAF9F5}
-.fsbg{position:absolute;inset:30px 4vw;border-radius:32px;background:linear-gradient(120deg,#E5EDE2 0%,#eef3ec 55%,#E5EDE2 100%);z-index:0}
+.fs{position:relative;padding:0 5vw!important;overflow:clip;background:#FAF9F5;height:calc(var(--n,3)*85vh + 15vh)}
+.fsstk{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 20px;box-sizing:border-box}
+.fshint{position:relative;z-index:2;text-align:center;font-size:12px;letter-spacing:.15em;color:#58705C;margin:10px 0 0;text-transform:uppercase;animation:fsfl 2s ease-in-out infinite}
+.fsbg{position:absolute;inset:84px 0 20px;border-radius:32px;background:linear-gradient(120deg,#E5EDE2 0%,#eef3ec 55%,#E5EDE2 100%);z-index:0}
 .fst{position:relative;z-index:1;display:grid;max-width:1080px;margin:auto}
 .fsl{grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(20px,4vw,60px);visibility:hidden;pointer-events:none}
 .fsl.on{visibility:visible;pointer-events:auto}
@@ -357,7 +359,7 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .fsb{width:46px;height:46px;border-radius:50%;border:1px solid #cfdccb;background:#fff;font-size:24px;color:#1C4224;cursor:pointer;transition:all .2s}.fsb:hover{background:#1C4224;color:#fff;border-color:#1C4224}
 .fsdots{display:flex;gap:8px}.fsdots i{width:9px;height:9px;border-radius:99px;background:#cfdccb;cursor:pointer;transition:all .3s}.fsdots i.on{width:28px;background:#1C4224}
 .fsprog{position:relative;z-index:2;width:160px;height:3px;background:#dfe7da;border-radius:3px;margin:14px auto 0;overflow:hidden}.fsprog i{display:block;height:100%;background:#1C4224;animation:fsp 6.5s linear infinite;transform-origin:left}@keyframes fsp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media(max-width:760px){.fsl{grid-template-columns:1fr;gap:10px}.fsc{text-align:center}.fsk{justify-content:center}.fsx{margin:0 auto 8px}.fsbg{inset:20px 3vw}.fsbtn{display:block!important}.fs{padding:44px 5vw 30px!important}}
+@media(max-width:760px){.fsl{grid-template-columns:1fr;gap:10px}.fsc{text-align:center}.fsk{justify-content:center}.fsx{margin:0 auto 8px}.fsbg{inset:20px 3vw}.fsbtn{display:block!important}.fs{padding:0 4vw!important}.fsstk{padding:70px 0 12px}.fsbg{inset:70px 0 12px}.fsw{width:min(250px,62vw)}.fsh{font-size:40px;margin:4px 0 8px}.fsx{font-size:14px}.fsq{margin-bottom:10px}.fsk{margin-bottom:8px}.fsm{margin-bottom:10px}.fsm b{font-size:24px}.fsbtn{padding:11px 20px!important}.fsnav{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.fsw svg,.fsf,.fsprog i{animation:none}.fsh span,.fsc>*,.fsw{transition:none}}
 </style></head><body>
 <header id="hd"><a href="#/" class="logo" style="text-decoration:none;display:flex;align-items:center;gap:8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round"><path d="M12 21V9M12 9C12 5 9 3 5 3c0 4 3 6 7 6M12 13c0-4 3-6 7-6 0 4-3 6-7 6"/></svg>Satvik Nuts</a>
@@ -422,7 +424,7 @@ const mrpTxt=v=>off(v)?` <s class="mrp">${m2(v.mrp)}</s> <em class="offp">${off(
 const price=p=>{const v=lowV(p);return v?(avail(p).length>1?"From ":"")+m2(v.price)+mrpTxt(v):"Price set by store"};
 const TAG={ep:"Wholesome energy blend for everyday nutrition",ns:"Crunchy, handpicked and naturally delicious",nb:"A colourful mix of premium nuts and berries",df:"Naturally sweet, soft dried fruits",pd:"Premium dry fruits for every occasion",sb:"Our special handcrafted blend"};
 const hasPhoto=p=>p.imgs&&p.imgs[0]&&!/images\/ui\//.test(p.imgs[0]);
-const bests=()=>P.filter(p=>p.pr&&!p.so).sort((a,b)=>hasPhoto(b)-hasPhoto(a)).slice(0,6);
+const bests=()=>P.filter(p=>p.pr&&!p.so).sort((a,b)=>hasPhoto(b)-hasPhoto(a)).slice(0,3);
 function bcard(p){const vs=avail(p),lo=lowV(p),nm=p.n.replace(/\s*\(.*\)/,"");
  return `<div class="bc rv" data-c="${p.c}"><a class="bci" href="#/product/${p.id}">${img(p)}${p.q?`<span class="bdg">${p.q}</span>`:""}</a><div class="bcb"><h3><a href="#/product/${p.id}">${p.n}</a></h3><p class="muted">${p.desc?p.desc.slice(0,70):TAG[p.c]||""}</p>
  <div class="bcr"><div class="pks">${vs.map(v=>`<a class="pk" href="#/product/${p.id}">${v.label}</a>`).join("")}</div><div class="bcp"><b>${vs.length>1?"From ":""}${m2(lo.price)}</b>${off(lo)?`<span><s>${m2(lo.mrp)}</s> (${off(lo)}% OFF)</span>`:""}</div></div>
@@ -431,14 +433,15 @@ const FEAT=[["cashew","PREMIUM WHOLE","CASHEW","CRUNCHY ✦ HANDPICKED ✦ 100% 
  ["almond","PREMIUM QUALITY","ALMONDS","RICH IN VITAMIN E ✦ ENERGY BOOSTER ✦ 100% NATURAL ✦ ","Crisp, wholesome almonds packed with natural energy and goodness.","Energy Booster • Rich in Vitamin E"],
  ["pista","PREMIUM UNSALTED","PISTACHIO","PISTACHIOS ✦ RICH & NUTTY ✦ 100% NATURAL ✦ PREMIUM ✦ ","Premium pistachios with a rich, nutty taste. Handpicked and packed fresh.","Rich in Antioxidants • Perfect Crunch"]];
 function fslider(){const S=FEAT.map(f=>[f,P.find(p=>p.n.toLowerCase().includes(f[0])&&!/jumbo/i.test(p.n)&&p.pr&&!p.so)]).filter(x=>x[1]);if(!S.length)return "";const N=S.length,pad=n=>String(n).padStart(2,"0");
- return `<section class="fs" id="fs"><div class="fsbg"></div><div class="fst" id="fst">${S.map(([f,p],i)=>{const vs=avail(p),lo=lowV(p),ph=p.imgs&&p.imgs[0];return `<div class="fsl ${i?"":"on"}">
+ return `<section class="fs" id="fs" style="--n:${N}"><div class="fsstk"><div class="fsbg"></div><div class="fst" id="fst">${S.map(([f,p],i)=>{const vs=avail(p),lo=lowV(p),ph=p.imgs&&p.imgs[0];return `<div class="fsl ${i?"":"on"}">
  <div class="fsr"><div class="fsw"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="fsp${i}" d="M150,150 m-128,0 a128,128 0 1,1 256,0 a128,128 0 1,1 -256,0"/></defs><text><textPath href="#fsp${i}" textLength="796" lengthAdjust="spacing">${f[3]}</textPath></text></svg><a class="fsi" href="#/product/${p.id}"><img src="${ph||I[p.im]}" alt="${p.n}"></a>${["🥜","🌰","🍃","✦"].map((e,k)=>`<span class="fsf f${k}">${e}</span>`).join("")}</div></div>
  <div class="fsc"><p class="fse">${f[1]}</p><h2 class="fsh">${[...f[2]].map((c,k)=>`<span style="--k:${k}">${c}</span>`).join("")}</h2><p class="fsx">${f[4]}</p><p class="fsq">✓ ${f[5].split(" • ").join(" &nbsp; ✓ ")}</p>
  <div class="fsk">${vs.map((v,k)=>`<a href="#/product/${p.id}" class="${k?"":"on"}">${v.label}</a>`).join("")}</div><p class="fsm">${vs.length>1?"From ":""}<b>${m2(lo.price)}</b>${off(lo)?` <s>${m2(lo.mrp)}</s> <em>${off(lo)}% OFF</em>`:""}</p><a class="btn p fsbtn" href="#/product/${p.id}">Shop ${f[2].toLowerCase()} →</a></div></div>`}).join("")}</div>
- <div class="fsnav"><button class="fsb" data-fs="-1" aria-label="Previous">‹</button><div class="fsdots">${S.map((_,i)=>`<i class="${i?"":"on"}" data-fsi="${i}"></i>`).join("")}</div><span id="fsc">01 / ${pad(N)}</span><button class="fsb" data-fs="1" aria-label="Next">›</button></div><div class="fsprog"><i id="fsbar"></i></div></section>`}
+ <div class="fsnav"><button class="fsb" data-fs="-1" aria-label="Previous">‹</button><div class="fsdots">${S.map((_,i)=>`<i class="${i?"":"on"}" data-fsi="${i}"></i>`).join("")}</div><span id="fsc">01 / ${pad(N)}</span><button class="fsb" data-fs="1" aria-label="Next">›</button></div><p class="fshint">Scroll to see more ↓</p></div></section>`}
 let fsI=0,fsT;function fsGo(d,abs){const sl=$$(".fsl");if(!sl.length)return;fsI=abs!=null?abs:(fsI+d+sl.length)%sl.length;sl.forEach((s,i)=>s.classList.toggle("on",i==fsI));$$(".fsdots i").forEach((s,i)=>s.classList.toggle("on",i==fsI));$("#fsc").textContent=String(fsI+1).padStart(2,"0")+" / "+String(sl.length).padStart(2,"0");const b=$("#fsbar");if(b){b.style.animation="none";void b.offsetWidth;b.style.animation=""}}
-function fsInit(){clearInterval(fsT);fsI=0;const el=$("#fs");if(!el)return;fsT=setInterval(()=>{if(!document.hidden)fsGo(1)},6500);let x0=null;
- el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45){fsGo(dx<0?1:-1);fsStop()}x0=null},{passive:true})}
+function fsInit(){clearInterval(fsT);fsI=0;const el=$("#fs");if(!el)return;const n=$$(".fsl").length;
+ const on=()=>{const e=$("#fs");if(!e)return removeEventListener("scroll",on);const r=e.getBoundingClientRect(),run=e.offsetHeight-innerHeight;if(run<=0)return;const p=Math.min(.999,Math.max(0,-r.top/run)),i=Math.floor(p*n);if(i!==fsI)fsGo(0,i)};
+ removeEventListener("scroll",window.__fsOn||(()=>{}));window.__fsOn=on;addEventListener("scroll",on,{passive:true});on()}
 function fsStop(){clearInterval(fsT);const b=$("#fsbar");if(b)b.parentElement.style.visibility="hidden"}
 let BN=ls.get("bn",[]),CO="";const items=()=>CO==="now"?BN:cart;
 function clearBought(){if(CO==="now"){BN=[];ls.set("bn",[])}else cart=[];upd()}
@@ -539,8 +542,7 @@ function pinfo(){const w=$("#pw");if(!w)return;const v=VAR(PB(w.dataset.pid),w.v
  qty=Math.min(qty,Math.max(1,v.stock));$("#qn").textContent=qty}
 document.addEventListener("change",e=>{if(e.target.id=="pw")pinfo()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-fsi],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
-if(d.fs){fsGo(+d.fs);fsStop()}
-if(d.fsi!==undefined){fsGo(0,+d.fsi);fsStop()}
+if(d.fs||d.fsi!==undefined){const e=$("#fs"),n=$$(".fsl").length,i=d.fsi!==undefined?+d.fsi:Math.min(n-1,Math.max(0,fsI+ +d.fs)),run=e.offsetHeight-innerHeight;scrollTo({top:e.offsetTop+run*(i+.5)/n,behavior:"smooth"})}
 if(d.pv){$("#pw").value=d.pv;$$(".pkb").forEach(b=>b.classList.toggle("on",b==t));pinfo()}
 if(d.bf){$$(".bfc").forEach(b=>b.classList.toggle("on",b==t));$$(".bc").forEach(c=>c.style.display=d.bf=="all"||c.dataset.c==d.bf?"":"none")}
 if(d.add)add(+d.add,document.getElementById("w"+d.add).value);
