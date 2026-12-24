@@ -391,6 +391,18 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .xf{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px dashed #e1e1dc;padding-top:12px;margin-top:auto}.xf .xp{margin:0;min-height:0}.xf .xp b{font-size:18px}
 .xc .xf .xa{width:auto!important;padding:11px 24px!important;border-radius:4px!important;font:700 16px Inter!important;box-shadow:0 4px 10px #1C422433}
 @media(max-width:480px){.xc .xb{padding:10px!important;gap:7px!important}.xc h3{font-size:14px!important}.xd{font-size:12px}.xz button{padding:4px 8px!important;font-size:12px!important}.xt span{font-size:10px;padding:3px 6px}.xf{flex-wrap:wrap}.xc .xf .xa{width:100%!important;padding:9px!important;font-size:14px!important}.xl{font-size:11px}}
+.xq{display:inline-flex;align-items:center;background:#1C4224;color:#fff;border-radius:4px;box-shadow:0 4px 10px #1C422433;overflow:hidden}.xq button{border:0;background:none;color:#fff;font:700 20px Inter;width:42px;height:44px;cursor:pointer}.xq button:hover{background:#ffffff1f}.xq b{min-width:28px;text-align:center;font:700 16px Inter}
+.xq.sm{box-shadow:none;margin-top:6px}.xq.sm button{width:30px;height:30px;font-size:16px}.xq.sm b{font-size:13px;min-width:20px}
+#drw{position:fixed;inset:0;z-index:90;pointer-events:none}#drw.on{pointer-events:auto}.dov{position:absolute;inset:0;background:#0006;opacity:0;transition:opacity .3s}#drw.on .dov{opacity:1}
+.dpn{position:absolute;top:0;right:0;bottom:0;width:min(400px,92vw);background:#FAF9F5;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:-10px 0 40px #0003}#drw.on .dpn{transform:none}
+.dhd{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid #e6e8e1}.dhd h3{margin:0;color:#1C4224;font-size:22px}.dx{border:0;background:#E5EDE2;width:36px;height:36px;border-radius:50%;font-size:22px;cursor:pointer;color:#1C4224}
+.dls{flex:1;overflow:auto;padding:8px 20px}.dit{display:grid;grid-template-columns:64px 1fr auto;gap:12px;padding:14px 0;border-bottom:1px dashed #e1e1dc;align-items:start}.dit img{width:64px;height:64px;border-radius:8px;object-fit:cover}.dit b{font-size:14px;color:#1E2A20;display:block}.dit small{color:#6b7a6e;font-size:12px}.dr{text-align:right}.drm{border:0;background:none;color:#a33;font-size:12px;cursor:pointer;margin-top:8px;padding:0}
+.dem{text-align:center;color:#6b7a6e;margin-top:40px}.dem a{color:#1C4224;font-weight:600}
+.dft{padding:16px 20px 20px;border-top:1px solid #e6e8e1;background:#fff}.dfs{margin:0 0 6px;font-size:13px;color:#1C4224}.dbar{height:6px;background:#E5EDE2;border-radius:6px;overflow:hidden;margin-bottom:12px}.dbar i{display:block;height:100%;background:#3F6F42;transition:width .4s}
+.dsb{display:flex;justify-content:space-between;font-size:16px;margin-bottom:2px}.dsb b{font-size:18px;color:#1C4224}.dnt{font-size:12px;color:#6b7a6e;margin:0 0 12px}.dvc{display:block;text-align:center;margin-top:10px;color:#1C4224;font-size:14px;font-weight:600}
+@media(max-width:480px){.xq button{width:34px;height:38px}.xc .xf .xq{width:100%;justify-content:space-between}}
+.dit .xq b{display:inline-block;color:#fff;font-size:13px}.dit .xq{display:flex;width:max-content}
+@media(max-width:480px){.xc .xf .xab{width:100%}.xc .xf .xq{display:flex}.xc .xf .xq b{flex:1}.xq button{height:36px}}
 /* account */
 #acc.in{background:#1C4224;color:#fff}
 .acb{max-width:440px;margin:auto;background:#fff;border:1px solid #e6e8e1;border-radius:18px;padding:28px}.acb h1{font-size:30px;color:#1C4224;margin:0 0 4px;text-align:center}.acb p.sub{text-align:center;color:#6b7a6e;margin:0 0 18px;font-size:14px}
@@ -482,8 +494,8 @@ function fsStop(){clearInterval(fsT);const b=$("#fsbar");if(b)b.parentElement.st
 let BN=ls.get("bn",[]),CO="";const items=()=>CO==="now"?BN:cart;
 function clearBought(){if(CO==="now"){BN=[];ls.set("bn",[])}else cart=[];upd()}
 const toast=m=>{const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1800)};
-function upd(pop){ls.set("cart",cart);$("#cnt").textContent=cart.reduce((s,x)=>s+x.q,0);if(pop){const b=$("#cnt").parentElement;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}}
-function add(id,w,q=1){const v=VAR(PB(id),w);if(!v||v.stock<=0)return toast("Sorry, this pack is out of stock");const f=cart.find(x=>x.id==id&&x.w==w),have=f?f.q:0;if(have+q>v.stock)return toast("Only "+v.stock+" in stock");f?f.q+=q:cart.push({id,w,q});upd(1);toast("Added to cart")}
+function upd(pop){ls.set("cart",cart);setTimeout(()=>{xRefresh();if($("#drw.on"))drw()});$("#cnt").textContent=cart.reduce((s,x)=>s+x.q,0);if(pop){const b=$("#cnt").parentElement;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}}
+function add(id,w,q=1){const v=VAR(PB(id),w);if(!v||v.stock<=0)return toast("Sorry, this pack is out of stock");const f=cart.find(x=>x.id==id&&x.w==w),have=f?f.q:0;if(have+q>v.stock)return toast("Only "+v.stock+" in stock");f?f.q+=q:cart.push({id,w,q});upd(1);if(!/^#\/(shop|products|$)/.test(location.hash||"#/")&&location.hash!="")toast("Added to cart")}
 function card(p){return `<div class="card rv"><a href="#/product/${p.id}">${img(p)}</a><div class="in"><h3>${p.n}</h3>${p.q?`<span class="muted">${p.q}</span>`:""}${p.ing?`<span class="muted">${p.ing.length} ingredients</span>`:""}<span class="price">${price(p)}</span>
 ${p.pr&&!p.so?`<select id="w${p.id}">${avail(p).map(v=>`<option value="${v.label}">${v.label} – ${m2(v.price)}</option>`).join("")}</select><button class="btn p" data-add="${p.id}">Add to cart</button>`:`<button class="btn" disabled>${p.so?"Out of stock":"Price coming soon"}</button>`}<a href="#/product/${p.id}" class="muted" style="text-align:center">View details</a></div></div>`}
 const grid=l=>`<div class="grid">${l.map(card).join("")}</div>`;
@@ -519,9 +531,18 @@ ${fslider()}<section class="bs">${head("Our Bestsellers","Freshly packed · Pick
 let SC="all";
 const SCAT=[["all","All"],["ep","Energy Powders"],["mix","Mix Nuts"],["almond","Almonds"],["cashew","Cashews"],["pista","Pistachios"],["roast","Roasted"]];
 const sMatch=(p,c)=>c=="all"||(c=="ep"?p.c=="ep":c=="mix"?/mix/i.test(p.n)&&p.c!="ep":c=="almond"?/almond|badam/i.test(p.n):c=="cashew"?/cashew|kaju/i.test(p.n):c=="pista"?/pista/i.test(p.n):/roast/i.test(p.n));
+function xab(id,w){const f=cart.find(x=>x.id==id&&x.w==w);return f?`<span class="xq"><button data-xq="${id}|-1" aria-label="Decrease">−</button><b>${f.q}</b><button data-xq="${id}|1" aria-label="Increase">+</button></span>`:`<button class="xa" data-add="${id}">Add</button>`}
+function xRefresh(){$$(".xab").forEach(s=>{const id=s.id.slice(2),w=$("#w"+id);if(w)s.innerHTML=xab(id,w.value)})}
+function drw(open){let d=$("#drw");if(!d){d=document.createElement("div");d.id="drw";d.innerHTML='<div class="dov" data-dc="1"></div><aside class="dpn" role="dialog" aria-label="Your cart"><div class="dhd"><h3>Your Cart</h3><button class="dx" data-dc="1" aria-label="Close">×</button></div><div class="dls" id="dls"></div><div class="dft" id="dft"></div></aside>';document.body.appendChild(d)}
+ const n=cart.reduce((s,x)=>s+x.q,0),sub=cart.reduce((s,x)=>{const v=VAR(PB(x.id),x.w);return s+(v?v.price*x.q:0)},0);
+ $("#dls").innerHTML=cart.length?cart.map((x,i)=>{const p=PB(x.id),v=VAR(p,x.w);if(!p||!v)return"";return `<div class="dit">${img(p)}<div><b>${p.n}</b><small>${esc(x.w)} · ${m2(v.price)}</small><span class="xq sm"><button data-dq="${i}|-1">−</button><b>${x.q}</b><button data-dq="${i}|1">+</button></span></div><div class="dr"><b>${m2(v.price*x.q)}</b><button data-dq="${i}|0" class="drm">Remove</button></div></div>`}).join(""):'<p class="dem">Your cart is empty.<br><a href="#/shop" data-dc="1">Start shopping →</a></p>';
+ const fs=SET.freeShippingAbove||0,need=fs-sub;
+ $("#dft").innerHTML=cart.length?`${fs>0?`<p class="dfs">${need>0?`Add <b>${m2(need)}</b> more for <b>FREE delivery</b>`:"🎉 You've unlocked <b>FREE delivery</b>"}</p><div class="dbar"><i style="width:${Math.min(100,sub/fs*100)}%"></i></div>`:""}<div class="dsb"><span>Subtotal (${n} item${n>1?"s":""})</span><b>${m2(sub)}</b></div><p class="dnt">Shipping &amp; discounts calculated at checkout</p><a class="shb" href="#/checkout" data-dc="1">Checkout</a><a class="dvc" href="#/cart" data-dc="1">View full cart</a>`:"";
+ if(open){d.classList.add("on");document.body.style.overflow="hidden"}}
+function drwClose(){const d=$("#drw");if(d)d.classList.remove("on");document.body.style.overflow=""}
 function scard(p){const vs=p.pr&&!p.so?avail(p):[],v=vs[0],ds=(p.desc||TAG[p.c]||"").replace(/<[^>]*>/g,"");return `<div class="xc rv"><a class="xi" href="#/product/${p.id}">${img(p)}<span class="xl"><i></i>Freshly packed</span></a><div class="xb"><h3><a href="#/product/${p.id}">${p.n}</a></h3><p class="xd">${esc(ds)}</p>
 ${v?`<div class="xz">${vs.map((x,i)=>`<button class="${i?"":"on"}" data-cs="${p.id}|${esc(x.label)}">${x.label}</button>`).join("")}</div><select id="w${p.id}" hidden>${vs.map(x=>`<option value="${esc(x.label)}">${x.label}</option>`).join("")}</select>`:""}
-<div class="xt"><span>100% Natural</span><span>Cash on delivery</span></div><div class="xf">${v?`<div class="xp" id="sp${p.id}">${spr(v)}</div><button class="xa" data-add="${p.id}">Add</button>`:`<div class="xp"><span class="xm">${p.so?"Out of stock":"Price coming soon"}</span></div><button class="xa" disabled>Add</button>`}</div></div></div>`}
+<div class="xt"><span>100% Natural</span><span>Freshly packed</span></div><div class="xf">${v?`<div class="xp" id="sp${p.id}">${spr(v)}</div><span class="xab" id="xa${p.id}">${xab(p.id,v.label)}</span>`:`<div class="xp"><span class="xm">${p.so?"Out of stock":"Price coming soon"}</span></div><button class="xa" disabled>Add</button>`}</div></div></div>`}
 const spr=v=>`<b>${m2(v.price)}</b>${off(v)?`<s>${m2(v.mrp)}</s><em>${off(v)}% OFF</em>`:""}`;
 function sList(){const q=($("#sq")?.value||"").toLowerCase(),l=P.filter(p=>sMatch(p,SC)&&p.n.toLowerCase().includes(q));return l.length?`<div class="sg">${l.map(scard).join("")}</div>`:`<p style="text-align:center;color:#6b7a6e">No products found.</p>`}
 R.shop=a=>`<div class="pg shp"><h1>Shop</h1><div class="ssr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sq" placeholder="Search dry fruits, energy powders..." value="${esc(a||"")}"></div><div class="sch">${SCAT.filter(([k])=>P.some(p=>sMatch(p,k))).map(([k,v])=>`<button class="${k==SC?"on":""}" data-sc="${k}">${v}</button>`).join("")}</div><div id="sl">${sList()}</div></div>`;
@@ -598,14 +619,17 @@ function pinfo(){const w=$("#pw");if(!w)return;const v=VAR(PB(w.dataset.pid),w.v
  $("#pg2").textContent=v.gst?(incl()?"Inclusive of "+v.gst+"% GST":"+ "+v.gst+"% GST extra"):"";$("#stk").textContent=v.stock<=0?"Out of stock":v.stock<=10?"Only "+v.stock+" left – order soon":"✓ In stock (ready to dispatch)";$("#stk").className="pstk"+(v.stock<=10?" low":"");
  qty=Math.min(qty,Math.max(1,v.stock));$("#qn").textContent=qty}
 document.addEventListener("change",e=>{if(e.target.id=="pw")pinfo()});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-fsi],[data-cs],[data-sc],[data-at],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
-if(d.cs){const [id,w]=d.cs.split("|");const p=PB(id),v=VAR(p,w);t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b==t));$("#w"+id).value=w;if(v)$("#sp"+id).innerHTML=spr(v);return}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-fsi],[data-cs],[data-xq],[data-dq],[data-dc],[data-sc],[data-at],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
+if(d.dc){drwClose();if(t.tagName!="A")return}
+if(d.xq){const [id,s]=d.xq.split("|"),w=$("#w"+id).value,f=cart.find(x=>x.id==id&&x.w==w);if(!f)return;if(+s>0){const v=VAR(PB(id),w);if(f.q>=v.stock)return toast("Only "+v.stock+" in stock");f.q++}else{f.q--;if(f.q<=0)cart=cart.filter(x=>x!==f)}upd(1);return}
+if(d.dq){const [i,s]=d.dq.split("|").map(Number),f=cart[i];if(!f)return;if(s>0){const v=VAR(PB(f.id),f.w);if(f.q>=v.stock)return toast("Only "+v.stock+" in stock");f.q++}else if(s<0){f.q--}else f.q=0;if(f.q<=0)cart.splice(i,1);upd(1);if(location.hash.startsWith("#/cart")||location.hash.startsWith("#/checkout"))route();return}
+if(d.cs){const [id,w]=d.cs.split("|");const p=PB(id),v=VAR(p,w);t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b==t));$("#w"+id).value=w;if(v)$("#sp"+id).innerHTML=spr(v);const xs=$("#xa"+id);if(xs)xs.innerHTML=xab(id,w);return}
 if(d.sc){SC=d.sc;$$(".sch button").forEach(b=>b.classList.toggle("on",b==t));$("#sl").innerHTML=sList();reveal();return}
 if(d.at){$$(".act button").forEach(b=>b.classList.toggle("on",b==t));$("#rg").style.display=d.at=="r"?"":"none";$("#lgt").textContent=d.at=="r"?"Create account":"Log in";$("#lgb").dataset.act=d.at=="r"?"reg":"login";return}
 if(d.fs||d.fsi!==undefined){const e=$("#fs"),n=$$(".fsl").length,i=d.fsi!==undefined?+d.fsi:Math.min(n-1,Math.max(0,fsI+ +d.fs)),run=e.offsetHeight-innerHeight;scrollTo({top:e.offsetTop+run*(i+.5)/n,behavior:"smooth"})}
 if(d.pv){$("#pw").value=d.pv;$$(".pkb").forEach(b=>b.classList.toggle("on",b==t));pinfo()}
 if(d.bf){$$(".bfc").forEach(b=>b.classList.toggle("on",b==t));$$(".bc").forEach(c=>c.style.display=d.bf=="all"||c.dataset.c==d.bf?"":"none")}
-if(d.add)add(+d.add,document.getElementById("w"+d.add).value);
+if(d.add){const n0=cart.reduce((s,x)=>s+x.q,0);add(+d.add,document.getElementById("w"+d.add).value);if(cart.reduce((s,x)=>s+x.q,0)>n0)drw(1)}
 if(d.q){const v=VAR(PB($("#pw").dataset.pid),$("#pw").value);qty=Math.min(v?Math.max(1,v.stock):1,Math.max(1,qty+ +d.q));$("#qn").textContent=qty}
 if(d.th!==undefined){const p=PB(location.hash.split("/")[2]);$("#zm").innerHTML=img(p,"",+d.th);if($("#gcnt"))$("#gcnt").textContent=(p.imgs.filter(Boolean).indexOf(p.imgs[+d.th])+1)+"/"+p.imgs.filter(Boolean).length;$$(".th").forEach(b=>b.classList.toggle("on",b==t.closest(".th")))}
 if(d.pa){add(+d.pa,$("#pw").value,qty)}
@@ -644,7 +668,7 @@ async function payOnline(j,btn,pf){const rz=j.razorpay,post=(u,b)=>fetch(u,{meth
   handler:async r=>{paying=true;ls.set("lastPaid",j.id);try{const x=await post("/api/payments/verify",{id:j.id,...r});if(!x.ok)throw 0}catch(e){toast("Payment received. Order "+j.id+" will be confirmed shortly.")}done()},
   modal:{ondismiss:async()=>{if(paying)return;await release();reset();toast("Payment cancelled. Your cart is saved.")}}});
  rp.on("payment.failed",r=>toast((r.error&&r.error.description)||"Payment failed. Please try again."));rp.open()}
-addEventListener("hashchange",route);addEventListener("scroll",()=>$$(".leaf").forEach(l=>l.style.transform=`translateY(${scrollY*l.dataset.p*5}px)`),{passive:true});
+addEventListener("hashchange",route);addEventListener("keydown",e=>{if(e.key=="Escape")drwClose()});addEventListener("scroll",()=>$$(".leaf").forEach(l=>l.style.transform=`translateY(${scrollY*l.dataset.p*5}px)`),{passive:true});
 
 const SS=[["Cashew","#E5EDE2","cashew","Creamy, crunchy cashews for everyday snacking.","cashew"],["Almond","#EAE0CD","almonds","Crunchy almonds, ready for any time of day.","almond"],["Pistachio","#E6EAD6","pista","Pistachios with a rich, savoury bite.","pista"]];
 let sk=-1;
