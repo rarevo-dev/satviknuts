@@ -76,6 +76,8 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, mob TEXT, date TEXT, data TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, date TEXT, data TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, date TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS customers (mob TEXT PRIMARY KEY, name TEXT, email TEXT, salt TEXT, hash TEXT, date TEXT, last TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS visits (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0)'),
   ]);
   ready = true;
 }
@@ -102,6 +104,15 @@ async function isAdmin(req, s) {
   try { return JSON.parse(unb64u(b)).exp > Date.now(); } catch { return false; }
 }
 const tries = new Map();
+const CCOOKIE = 'sn_cust';
+async function custOf(req, s) {
+  const t = cookies(req)[CCOOKIE]; if (!t) return null;
+  const [b, sig] = t.split('.'); if (!b || !sig || !safeEq(sig, await hmac(s.secret, b))) return null;
+  try { const o = JSON.parse(unb64u(b)); return o.c && o.exp > Date.now() ? o.c : null; } catch { return null; }
+}
+const custCookie = async (s, mob) => `${CCOOKIE}=${await signTok(s, { c: mob, exp: Date.now() + 30 * 864e5 })}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`;
+const normMob = m => String(m || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10);
+const istDay = (d = new Date()) => new Date(d.getTime() + 330 * 60e3).toISOString().slice(0, 10);
 
 /* ---------- helpers ---------- */
 const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, mrp: v.mrp || 0, gst: v.gst, stock: v.stock })) });
@@ -352,6 +363,60 @@ export async function onRequest({ request, env, params }) {
       await env.DB.prepare('INSERT INTO messages (id, date, data) VALUES (?,?,?)').bind(m.id, m.date, JSON.stringify(m)).run();
       return json({ ok: true });
     }
+    /* ----- visits (simple counter: n = page views, v = unique visitors per day) ----- */
+    if (M === 'POST' && path === '/visit') {
+      const nu = (await body()).first ? 1 : 0;
+      await env.DB.prepare('INSERT INTO visits (day, n, v) VALUES (?, 1, ?) ON CONFLICT(day) DO UPDATE SET n = n + 1, v = v + ?').bind(istDay(), nu, nu).run();
+      return json({ ok: true });
+    }
+
+    /* ----- customer accounts ----- */
+    if (M === 'POST' && (path === '/account/register' || path === '/account/login')) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'x', key = 'c' + ip, t = tries.get(key) || { n: 0, at: Date.now() };
+      if (Date.now() - t.at > 15 * 60e3) { t.n = 0; t.at = Date.now(); }
+      if (t.n >= 15) return fail('Too many attempts. Try again in 15 minutes.', 429);
+      const b = await body(), mob = normMob(b.mob), pw = typeof b.password === 'string' ? b.password : '';
+      if (!/^[6-9]\d{9}$/.test(mob)) return fail('Enter a valid 10-digit mobile number');
+      const row = await env.DB.prepare('SELECT * FROM customers WHERE mob=?').bind(mob).first();
+      if (path === '/account/register') {
+        const name = str(b.name, 80), email = str(b.email, 120).toLowerCase();
+        if (name.length < 2) return fail('Please enter your name');
+        if (email && !/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email');
+        if (pw.length < 6) return fail('Password must be at least 6 characters');
+        if (row) return fail('This mobile number already has an account. Please log in.', 409);
+        const salt = randHex(16);
+        await env.DB.prepare('INSERT INTO customers (mob, name, email, salt, hash, date, last) VALUES (?,?,?,?,?,?,?)').bind(mob, name, email, salt, await hashPw(pw, salt), now(), now()).run();
+      } else {
+        if (!row || !pw || !safeEq(await hashPw(pw, row.salt), row.hash)) { t.n++; tries.set(key, t); return fail('Wrong mobile number or password', 401); }
+        await env.DB.prepare('UPDATE customers SET last=? WHERE mob=?').bind(now(), mob).run();
+      }
+      tries.delete(key);
+      return json({ ok: true }, 200, { 'Set-Cookie': await custCookie(s, mob) });
+    }
+    if (M === 'POST' && path === '/account/logout') return json({ ok: true }, 200, { 'Set-Cookie': `${CCOOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
+    if (path === '/account/me') {
+      const mob = await custOf(request, s); if (!mob) return fail('Please log in', 401);
+      const row = await env.DB.prepare('SELECT mob, name, email, date FROM customers WHERE mob=?').bind(mob).first();
+      if (!row) return fail('Please log in', 401);
+      if (M === 'PUT') {
+        const b = await body(), name = str(b.name, 80), email = str(b.email, 120).toLowerCase();
+        if (name.length < 2) return fail('Please enter your name');
+        if (email && !/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email');
+        let set = 'name=?, email=?', args = [name, email];
+        if (b.newPassword) {
+          const full = await env.DB.prepare('SELECT salt, hash FROM customers WHERE mob=?').bind(mob).first();
+          if (!safeEq(await hashPw(String(b.password || ''), full.salt), full.hash)) return fail('Current password is wrong');
+          if (String(b.newPassword).length < 6) return fail('New password must be at least 6 characters');
+          const salt = randHex(16); set += ', salt=?, hash=?'; args.push(salt, await hashPw(String(b.newPassword), salt));
+        }
+        await env.DB.prepare(`UPDATE customers SET ${set} WHERE mob=?`).bind(...args, mob).run();
+        return json({ ok: true });
+      }
+      const orders = (await env.DB.prepare('SELECT data FROM orders WHERE mob=? ORDER BY date DESC LIMIT 50').bind(mob).all()).results.map(r => JSON.parse(r.data))
+        .map(o => ({ id: o.id, date: o.date, total: o.total, status: o.status, cancelled: o.cancelled, pay: o.pay, payStatus: o.payStatus, items: o.items.map(l => ({ name: l.name, w: l.w, q: l.q })), customer: o.customer }));
+      return json({ ...row, orders });
+    }
+
     if (M === 'POST' && path === '/subscribe') {
       const e = str((await body()).email, 120).toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(e)) return fail('Enter a valid email');
@@ -439,7 +504,14 @@ export async function onRequest({ request, env, params }) {
         s.products.forEach(p => p.variants.forEach(v => { if (v.stock <= s.settings.lowStock) low.push({ id: p.id, name: p.name, label: v.label, stock: v.stock }); }));
         return json({ products: s.products.length, active: s.products.filter(p => p.active).length, orders: orders.length, newOrders: live.filter(o => o.status === 0).length, refundDue: orders.filter(o => o.payStatus === 'refund_due').length,
           revenue: r2(live.reduce((a, o) => a + o.total, 0)), gstCollected: r2(live.reduce((a, o) => a + o.gst, 0)), messages: msgs, subscribers: s.subscribers.length,
+          customers: (await env.DB.prepare('SELECT COUNT(*) AS n FROM customers').first()).n,
+          visits: (await env.DB.prepare('SELECT day, n, v FROM visits ORDER BY day DESC LIMIT 30').all()).results,
           lowStock: low, noPrice: s.products.filter(p => !p.variants.length).map(p => ({ id: p.id, name: p.name })), recent: orders.slice(0, 6) });
+      }
+      if (M === 'GET' && path === '/admin/customers') {
+        const cs = (await env.DB.prepare('SELECT mob, name, email, date, last FROM customers ORDER BY date DESC').all()).results;
+        const cnt = Object.fromEntries((await env.DB.prepare('SELECT mob, COUNT(*) AS n FROM orders GROUP BY mob').all()).results.map(r => [r.mob, r.n]));
+        return json({ customers: cs.map(c => ({ ...c, orders: cnt[c.mob] || 0 })) });
       }
       if (seg[0] === 'messages') {
         if (M === 'GET') return json({ messages: (await env.DB.prepare('SELECT data FROM messages ORDER BY date DESC').all()).results.map(r => JSON.parse(r.data)), subscribers: s.subscribers });
