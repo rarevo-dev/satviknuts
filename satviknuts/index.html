@@ -301,7 +301,7 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .lb{font-weight:600;font-size:15px;color:#1E2A20;margin:18px 0 8px}
 .packs{display:flex;gap:10px;flex-wrap:wrap}.pkb{border:1.5px solid #cfdccb;background:#fff;border-radius:12px;padding:9px 16px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;min-width:92px;transition:all .15s}
 .pkb b{font-size:15px;color:#1E2A20}.pkb span{font-size:13px;color:#58705C}.pkb.on{background:#1C4224;border-color:#1C4224}.pkb.on b,.pkb.on span{color:#fff}
-.qrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px}.stk{font-size:13px;color:#3F6F42;background:#E5EDE2;padding:5px 12px;border-radius:99px}.stk.low{color:#9a6b12;background:#f6ecd6}
+.qrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px}.pstk{display:inline-block;font-size:13px;line-height:1.4;color:#3F6F42;background:#E5EDE2;padding:5px 12px;border-radius:99px;height:auto;width:auto;position:static}.pstk.low{color:#9a6b12;background:#f6ecd6}
 .pbtn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}.pbtn .btn{margin:0;width:100%;text-align:center}
 .shipn{font-size:13px;color:#58705C;margin:6px 0 4px}.ph3{margin-top:22px;font-size:19px}
 .pbad{display:grid!important;grid-template-columns:1fr 1fr;gap:12px}
@@ -436,7 +436,7 @@ return `<div class="pg"><div class="pd"><div class="pgal"><div class="zoom" id="
 <div class="pdi"><h1>${p.n}</h1><p class="psku">${CATS[p.c]} · SKU ${p.sku}${p.q?` · <b>${p.q}</b>`:""}</p>
 ${v0?`<div class="pprice"><span id="pp"></span><s id="pm"></s><em id="po"></em></div><div class="muted" id="pg2"></div>
 <input type="hidden" id="pw" data-pid="${p.id}" value="${v0.label}"><div class="lb">Select pack size</div><div class="packs">${vs.map((v,i)=>`<button type="button" class="pkb ${i?"":"on"}" data-pv="${v.label}"><b>${v.label}</b><span>${m2(v.price)}</span></button>`).join("")}</div>
-<div class="qrow"><div class="lb" style="margin:0">Quantity</div><div class="q"><button data-q="-1" aria-label="Less">−</button><span id="qn">1</span><button data-q="1" aria-label="More">+</button></div><span class="stk" id="stk"></span></div>
+<div class="qrow"><div class="lb" style="margin:0">Quantity</div><div class="q"><button data-q="-1" aria-label="Less">−</button><span id="qn">1</span><button data-q="1" aria-label="More">+</button></div><span class="pstk" id="stk"></span></div>
 <div class="pbtn"><button class="btn" data-pa="${p.id}">Add to cart</button><button class="btn p" data-pb="${p.id}">Buy now</button></div>
 <p class="shipn">🚚 Shipping calculated at checkout${SET.freeShippingAbove>0?` · <b>Free delivery above ${m2(SET.freeShippingAbove)}</b>`:""}${SET.onlineEnabled&&SET.onlineDiscount>0?` · Save ${m2(SET.onlineDiscount)} when you pay online`:""}</p>`:`<p class="muted">${p.pr?"This product is currently out of stock.":"The store has not set a price for this product yet."}</p>`}
 ${p.desc?`<h3 class="ph3">About this product</h3><p>${p.desc}</p>`:""}${p.ing?`<h3 class="ph3">Ingredients <span class="muted" style="font-weight:400">(${p.ing.length} items)</span></h3><div class="ing">${p.ing.map(i=>`<span>${i}</span>`).join("")}</div>`:""}
@@ -487,7 +487,7 @@ $("#app").innerHTML=(R[k]||R.nf)(a);scrollTo(0,0);$$("#nav a").forEach(l=>l.clas
 sk=-1;hd.classList.remove('open');pinfo();clearInterval(igT);nuts();reveal();story();ind();tilt();if($("#ig"))igStart();if(k=="shop"){$("#sq").oninput=e=>{$("#sl").innerHTML=grid(P.filter(p=>p.n.toLowerCase().includes(e.target.value.toLowerCase())));reveal()}}}
 let qty=1;
 function pinfo(){const w=$("#pw");if(!w)return;const v=VAR(PB(w.dataset.pid),w.value);if(!v)return;$("#pp").textContent=m2(v.price);$("#pm").textContent=off(v)?m2(v.mrp):"";$("#po").textContent=off(v)?off(v)+"% OFF":"";
- $("#pg2").textContent=v.gst?(incl()?"Inclusive of "+v.gst+"% GST":"+ "+v.gst+"% GST extra"):"";$("#stk").textContent=v.stock<=0?"Out of stock":v.stock<=10?"Only "+v.stock+" left – order soon":"✓ In stock (ready to dispatch)";$("#stk").className="stk"+(v.stock<=10?" low":"");
+ $("#pg2").textContent=v.gst?(incl()?"Inclusive of "+v.gst+"% GST":"+ "+v.gst+"% GST extra"):"";$("#stk").textContent=v.stock<=0?"Out of stock":v.stock<=10?"Only "+v.stock+" left – order soon":"✓ In stock (ready to dispatch)";$("#stk").className="pstk"+(v.stock<=10?" low":"");
  qty=Math.min(qty,Math.max(1,v.stock));$("#qn").textContent=qty}
 document.addEventListener("change",e=>{if(e.target.id=="pw")pinfo()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
