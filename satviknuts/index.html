@@ -324,6 +324,26 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .hero{padding-top:clamp(100px,11vw,118px)!important}
 .hero>h1,.hero>p,.hero>.trust,.hero>.btn{position:relative;z-index:6}
 .hero .bowl img{transform:scale(1.16);transform-origin:center}
+
+/* featured slider */
+.fs{position:relative;background:#FAF9F5;text-align:center;padding:40px 5vw 56px!important;overflow:hidden}
+.fsn{position:absolute;right:max(5vw,20px);top:26px;display:flex;align-items:center;gap:10px;border:1px solid #cfdccb;border-radius:99px;padding:6px 14px;font:500 15px Inter;color:#1C4224;background:#fff;z-index:3}
+.fsa{border:0;background:none;font-size:22px;line-height:1;color:#1C4224;cursor:pointer;padding:0 4px}
+.fsd{position:absolute;right:max(5vw,20px);top:72px;width:118px;display:flex;justify-content:center;gap:8px;z-index:3}.fsd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #8fa592}.fsd i.on{background:#1C4224;border-color:#1C4224}
+.fst{display:grid;max-width:760px;margin:auto}.fsl{grid-area:1/1;opacity:0;visibility:hidden;transform:translateX(40px);transition:opacity .55s,transform .55s,visibility .55s}.fsl.on{opacity:1;visibility:visible;transform:none}
+.fse{font:500 clamp(13px,1.6vw,16px) Inter;letter-spacing:.14em;color:#58705C;margin:56px 0 6px}
+.fsh{font:700 clamp(46px,9vw,92px)/1 'Lora',serif;color:#1C4224;margin:0 0 10px;letter-spacing:.01em}
+.fsr{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,40px)}
+.fsb{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:1px solid #dfe7da;background:#fff;box-shadow:0 6px 16px #1C422414;font-size:26px;color:#1C4224;cursor:pointer}
+.fsw{position:relative;width:min(380px,66vw);aspect-ratio:1}.fsw svg{position:absolute;inset:0;width:100%;height:100%;animation:fsspin 30s linear infinite}
+.fsw text{fill:#1C4224;font:600 21px Inter}@keyframes fsspin{to{transform:rotate(360deg)}}
+.fsi{position:absolute;inset:17%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #1C4224,0 0 0 7px #FAF9F5,0 0 0 8px #1C422433,0 22px 40px #1C422430}.fsi img{width:100%;height:100%;object-fit:cover;transform:scale(1.25);transition:transform .6s}.fsi:hover img{transform:scale(1.32)}
+.fsx{max-width:560px;margin:18px auto 6px;color:#1E2A20;font-size:clamp(15px,1.5vw,18px);line-height:1.5}.fsq{color:#58705C;font-size:14px;margin:0 0 14px}
+.fsk{display:flex;justify-content:center;gap:10px;margin-bottom:12px}.fsk a{border:1px solid #cfdccb;border-radius:99px;padding:6px 18px;text-decoration:none;color:#1E2A20;background:#fff;font-size:15px}.fsk a.on{background:#1C4224;color:#fff;border-color:#1C4224}
+.fsm{font-size:20px;color:#1C4224;margin:4px 0 16px}.fsm b{font:700 24px Inter}.fsm s{color:#8a968c;font-size:16px}.fsm em{font-style:normal;color:#3F6F42;font-size:16px}
+.fsbtn{display:block!important;max-width:560px;margin:0 auto!important;text-align:center}
+@media(max-width:600px){.fsb{width:42px;height:42px;font-size:22px}.fse{margin-top:60px}}
+@media(prefers-reduced-motion:reduce){.fsw svg{animation:none}}
 </style></head><body>
 <header id="hd"><a href="#/" class="logo" style="text-decoration:none;display:flex;align-items:center;gap:8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round"><path d="M12 21V9M12 9C12 5 9 3 5 3c0 4 3 6 7 6M12 13c0-4 3-6 7-6 0 4-3 6-7 6"/></svg>Satvik Nuts</a>
 <nav id="nav"><i class="ind"></i><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/products" data-dd="1">Our Products ▾</a><a href="#/quality">Our Quality</a><a href="#/about">About Us</a><a href="#/contact">Contact</a>
@@ -392,6 +412,18 @@ function bcard(p){const vs=avail(p),lo=lowV(p),nm=p.n.replace(/\s*\(.*\)/,"");
  return `<div class="bc rv" data-c="${p.c}"><a class="bci" href="#/product/${p.id}">${img(p)}${p.q?`<span class="bdg">${p.q}</span>`:""}</a><div class="bcb"><h3><a href="#/product/${p.id}">${p.n}</a></h3><p class="muted">${p.desc?p.desc.slice(0,70):TAG[p.c]||""}</p>
  <div class="bcr"><div class="pks">${vs.map(v=>`<a class="pk" href="#/product/${p.id}">${v.label}</a>`).join("")}</div><div class="bcp"><b>${vs.length>1?"From ":""}${m2(lo.price)}</b>${off(lo)?`<span><s>${m2(lo.mrp)}</s> (${off(lo)}% OFF)</span>`:""}</div></div>
  <a class="btn p bcbtn" href="#/product/${p.id}">Shop ${nm} →</a><p class="bcf">100% Natural • Freshly Packed • Pan-India Delivery</p></div></div>`}
+const FEAT=[["cashew","PREMIUM WHOLE","CASHEW","CRUNCHY ✦ HANDPICKED ✦ 100% NATURAL ✦ PREMIUM CASHEWS ✦ ","Creamy, buttery whole cashews – handpicked, crunchy and naturally delicious.","High in Protein • Pure Crunch"],
+ ["almond","PREMIUM QUALITY","ALMONDS","RICH IN VITAMIN E ✦ ENERGY BOOSTER ✦ 100% NATURAL ✦ ","Crisp, wholesome almonds packed with natural energy and goodness.","Energy Booster • Rich in Vitamin E"],
+ ["pista","PREMIUM UNSALTED","PISTACHIO","PISTACHIOS ✦ RICH & NUTTY ✦ 100% NATURAL ✦ PREMIUM ✦ ","Premium pistachios with a rich, nutty taste. Handpicked and packed fresh.","Rich in Antioxidants • Perfect Crunch"]];
+function fslider(){const S=FEAT.map(f=>[f,P.find(p=>p.n.toLowerCase().includes(f[0])&&!/jumbo/i.test(p.n)&&p.pr&&!p.so)]).filter(x=>x[1]);if(!S.length)return "";const N=S.length,pad=n=>String(n).padStart(2,"0");
+ return `<section class="fs" id="fs"><div class="fsn"><button class="fsa" data-fs="-1" aria-label="Previous">‹</button><span id="fsc">01 / ${pad(N)}</span><button class="fsa" data-fs="1" aria-label="Next">›</button></div><div class="fsd">${S.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>
+ <div class="fst" id="fst">${S.map(([f,p],i)=>{const vs=avail(p),lo=lowV(p),ph=p.imgs&&p.imgs[0];return `<div class="fsl ${i?"":"on"}"><p class="fse">${f[1]}</p><h2 class="fsh">${f[2]}</h2>
+ <div class="fsr"><button class="fsb l" data-fs="-1" aria-label="Previous">‹</button><div class="fsw"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="fsp${i}" d="M150,150 m-128,0 a128,128 0 1,1 256,0 a128,128 0 1,1 -256,0"/></defs><text><textPath href="#fsp${i}" textLength="796" lengthAdjust="spacing">${f[3]}</textPath></text></svg><a class="fsi" href="#/product/${p.id}"><img src="${ph||I[p.im]}" alt="${p.n}"></a></div><button class="fsb r" data-fs="1" aria-label="Next">›</button></div>
+ <p class="fsx">${f[4]}</p><p class="fsq">${f[5]}</p><div class="fsk">${vs.map((v,k)=>`<a href="#/product/${p.id}" class="${k?"":"on"}">${v.label}</a>`).join("")}</div>
+ <p class="fsm">${vs.length>1?"From ":""}<b>${m2(lo.price)}</b>${off(lo)?` <s>${m2(lo.mrp)}</s> <em>(${off(lo)}% OFF)</em>`:""}</p><a class="btn p fsbtn" href="#/product/${p.id}">Shop ${f[2].toLowerCase()} →</a></div>`}).join("")}</div></section>`}
+let fsI=0,fsT;function fsGo(d){const sl=$$(".fsl");if(!sl.length)return;fsI=(fsI+d+sl.length)%sl.length;sl.forEach((s,i)=>s.classList.toggle("on",i==fsI));$$(".fsd i").forEach((s,i)=>s.classList.toggle("on",i==fsI));$("#fsc").textContent=String(fsI+1).padStart(2,"0")+" / "+String(sl.length).padStart(2,"0")}
+function fsInit(){clearInterval(fsT);fsI=0;const el=$("#fs");if(!el)return;fsT=setInterval(()=>{if(!document.hidden)fsGo(1)},6000);let x0=null;
+ el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45){fsGo(dx<0?1:-1);clearInterval(fsT)}x0=null},{passive:true})}
 let BN=ls.get("bn",[]),CO="";const items=()=>CO==="now"?BN:cart;
 function clearBought(){if(CO==="now"){BN=[];ls.set("bn",[])}else cart=[];upd()}
 const toast=m=>{const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1800)};
@@ -414,7 +446,7 @@ R.home=()=>{const best=P.filter(p=>p.pr).concat(P.filter(p=>!p.pr)).slice(0,8);r
 <div class="stage" id="stage"><div class="bowl"><img src="${I[10]}" alt="Wooden bowl of nuts and dried fruits"></div></div></div>
 <div class="strip"><a href="#/shop/cashew"><img src="${PI}cashew.jpg" alt="Satvik cashew pouches"></a><a href="#/shop/almond"><img src="${PI}almonds.jpg" alt="Satvik almond pouches"></a><a href="#/shop/pista"><img src="${PI}pista.jpg" alt="Satvik pista pouches"></a><a href="#/shop/walnut"><img src="${PI}walnuts.jpg" alt="Satvik walnut pouches"></a></div>
 <div class="mq"><div>${"ALMONDS ✦ CASHEWS ✦ PISTACHIOS ✦ WALNUTS ✦ RAISINS ✦ BERRIES ✦ SEEDS ✦ ".repeat(8)}</div></div>
-<section class="bs">${head("Our Bestsellers","Freshly packed · Pick your pack size")}<div class="bsf">${[["all","All"]].concat(Object.entries(CATS).filter(([k])=>bests().some(p=>p.c==k))).map(([k,v],i)=>`<button class="bfc ${i?"":"on"}" data-bf="${k}">${v}</button>`).join("")}</div><div class="bsl">${bests().map(bcard).join("")}</div><p style="text-align:center;margin-top:26px"><a class="btn" href="#/shop">View all products →</a></p></section>
+${fslider()}<section class="bs">${head("Our Bestsellers","Freshly packed · Pick your pack size")}<div class="bsf">${[["all","All"]].concat(Object.entries(CATS).filter(([k])=>bests().some(p=>p.c==k))).map(([k,v],i)=>`<button class="bfc ${i?"":"on"}" data-bf="${k}">${v}</button>`).join("")}</div><div class="bsl">${bests().map(bcard).join("")}</div><p style="text-align:center;margin-top:26px"><a class="btn" href="#/shop">View all products →</a></p></section>
 <section class="nd"><p class="ndk">🌱 THE SATVIK PROMISE</p><h2>Naturally Delicious.</h2><p class="ndp">Pure nuts, seeds and dried fruits, carefully selected and freshly packed for everyday wellness.</p>
 <div class="ndc">${[["100% NATURAL",I[4]],["PREMIUM SELECTION",I[2]],["EVERYDAY NUTRITION",I[8]]].map(([t,u],i)=>`<div class="ndi rv" style="--i:${i}"><svg viewBox="0 0 200 200" aria-hidden="true"><path id="nda${i}" d="M 28 104 A 72 72 0 0 1 172 104" fill="none"/><text><textPath href="#nda${i}" startOffset="50%" text-anchor="middle">${t}</textPath></text></svg><div class="ndr"><img src="${u}" alt="${t.toLowerCase()}" loading="lazy"></div></div>`).join("")}</div>
 <div class="ndt"><span>✓ Freshly Sealed</span><span>✓ No Preservatives</span><span>✓ Pan-India Shipping</span></div><a class="btn ndb" href="#/products">Explore all products →</a></section>
@@ -484,13 +516,14 @@ addEventListener("pointerup",()=>{if(dn){dn=0;el.style.scrollSnapType=""}});el.o
 function reveal(){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");o.unobserve(e.target)}}),{threshold:.1});$$(".rv").forEach(e=>o.observe(e))}
 function route(){document.title="Satvik Nuts – Premium Dry Fruits";const [,pg="home",a0]=(location.hash.slice(1)||"/").split("/");let a=a0;try{a=a0&&decodeURIComponent(a0)}catch(e){}const k=pg===""?"home":pg;CO=k==="checkout"&&a==="now"?"now":"";
 $("#app").innerHTML=(R[k]||R.nf)(a);scrollTo(0,0);$$("#nav a").forEach(l=>l.classList.toggle("on",l.getAttribute("href")=="#/"+(k=="home"?"":k)||(k=="product"&&l.getAttribute("href")=="#/shop")));
-sk=-1;hd.classList.remove('open');pinfo();clearInterval(igT);nuts();reveal();story();ind();tilt();if($("#ig"))igStart();if(k=="shop"){$("#sq").oninput=e=>{$("#sl").innerHTML=grid(P.filter(p=>p.n.toLowerCase().includes(e.target.value.toLowerCase())));reveal()}}}
+sk=-1;hd.classList.remove('open');pinfo();clearInterval(igT);nuts();fsInit();reveal();story();ind();tilt();if($("#ig"))igStart();if(k=="shop"){$("#sq").oninput=e=>{$("#sl").innerHTML=grid(P.filter(p=>p.n.toLowerCase().includes(e.target.value.toLowerCase())));reveal()}}}
 let qty=1;
 function pinfo(){const w=$("#pw");if(!w)return;const v=VAR(PB(w.dataset.pid),w.value);if(!v)return;$("#pp").textContent=m2(v.price);$("#pm").textContent=off(v)?m2(v.mrp):"";$("#po").textContent=off(v)?off(v)+"% OFF":"";
  $("#pg2").textContent=v.gst?(incl()?"Inclusive of "+v.gst+"% GST":"+ "+v.gst+"% GST extra"):"";$("#stk").textContent=v.stock<=0?"Out of stock":v.stock<=10?"Only "+v.stock+" left – order soon":"✓ In stock (ready to dispatch)";$("#stk").className="pstk"+(v.stock<=10?" low":"");
  qty=Math.min(qty,Math.max(1,v.stock));$("#qn").textContent=qty}
 document.addEventListener("change",e=>{if(e.target.id=="pw")pinfo()});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
+if(d.fs){fsGo(+d.fs);clearInterval(fsT)}
 if(d.pv){$("#pw").value=d.pv;$$(".pkb").forEach(b=>b.classList.toggle("on",b==t));pinfo()}
 if(d.bf){$$(".bfc").forEach(b=>b.classList.toggle("on",b==t));$$(".bc").forEach(c=>c.style.display=d.bf=="all"||c.dataset.c==d.bf?"":"none")}
 if(d.add)add(+d.add,document.getElementById("w"+d.add).value);
