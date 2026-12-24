@@ -325,25 +325,40 @@ h1,h2,h3{font-family:'Lora',Georgia,serif;color:#1C4224;letter-spacing:-.01em}
 .hero>h1,.hero>p,.hero>.trust,.hero>.btn{position:relative;z-index:6}
 .hero .bowl img{transform:scale(1.16);transform-origin:center}
 
-/* featured slider */
-.fs{position:relative;background:#FAF9F5;text-align:center;padding:40px 5vw 56px!important;overflow:hidden}
-.fsn{position:absolute;right:max(5vw,20px);top:26px;display:flex;align-items:center;gap:10px;border:1px solid #cfdccb;border-radius:99px;padding:6px 14px;font:500 15px Inter;color:#1C4224;background:#fff;z-index:3}
-.fsa{border:0;background:none;font-size:22px;line-height:1;color:#1C4224;cursor:pointer;padding:0 4px}
-.fsd{position:absolute;right:max(5vw,20px);top:72px;width:118px;display:flex;justify-content:center;gap:8px;z-index:3}.fsd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #8fa592}.fsd i.on{background:#1C4224;border-color:#1C4224}
-.fst{display:grid;max-width:760px;margin:auto}.fsl{grid-area:1/1;opacity:0;visibility:hidden;transform:translateX(40px);transition:opacity .55s,transform .55s,visibility .55s}.fsl.on{opacity:1;visibility:visible;transform:none}
-.fse{font:500 clamp(13px,1.6vw,16px) Inter;letter-spacing:.14em;color:#58705C;margin:56px 0 6px}
-.fsh{font:700 clamp(46px,9vw,92px)/1 'Lora',serif;color:#1C4224;margin:0 0 10px;letter-spacing:.01em}
-.fsr{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,40px)}
-.fsb{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:1px solid #dfe7da;background:#fff;box-shadow:0 6px 16px #1C422414;font-size:26px;color:#1C4224;cursor:pointer}
-.fsw{position:relative;width:min(380px,66vw);aspect-ratio:1}.fsw svg{position:absolute;inset:0;width:100%;height:100%;animation:fsspin 30s linear infinite}
-.fsw text{fill:#1C4224;font:600 21px Inter}@keyframes fsspin{to{transform:rotate(360deg)}}
-.fsi{position:absolute;inset:17%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #1C4224,0 0 0 7px #FAF9F5,0 0 0 8px #1C422433,0 22px 40px #1C422430}.fsi img{width:100%;height:100%;object-fit:cover;transform:scale(1.25);transition:transform .6s}.fsi:hover img{transform:scale(1.32)}
-.fsx{max-width:560px;margin:18px auto 6px;color:#1E2A20;font-size:clamp(15px,1.5vw,18px);line-height:1.5}.fsq{color:#58705C;font-size:14px;margin:0 0 14px}
-.fsk{display:flex;justify-content:center;gap:10px;margin-bottom:12px}.fsk a{border:1px solid #cfdccb;border-radius:99px;padding:6px 18px;text-decoration:none;color:#1E2A20;background:#fff;font-size:15px}.fsk a.on{background:#1C4224;color:#fff;border-color:#1C4224}
-.fsm{font-size:20px;color:#1C4224;margin:4px 0 16px}.fsm b{font:700 24px Inter}.fsm s{color:#8a968c;font-size:16px}.fsm em{font-style:normal;color:#3F6F42;font-size:16px}
-.fsbtn{display:block!important;max-width:560px;margin:0 auto!important;text-align:center}
-@media(max-width:600px){.fsb{width:42px;height:42px;font-size:22px}.fse{margin-top:60px}}
-@media(prefers-reduced-motion:reduce){.fsw svg{animation:none}}
+/* featured slider v2 */
+.fs{position:relative;padding:60px 5vw 40px!important;overflow:hidden;background:#FAF9F5}
+.fsbg{position:absolute;inset:30px 4vw;border-radius:32px;background:linear-gradient(120deg,#E5EDE2 0%,#eef3ec 55%,#E5EDE2 100%);z-index:0}
+.fst{position:relative;z-index:1;display:grid;max-width:1080px;margin:auto}
+.fsl{grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(20px,4vw,60px);visibility:hidden;pointer-events:none}
+.fsl.on{visibility:visible;pointer-events:auto}
+.fsr{display:flex;justify-content:center}
+.fsw{position:relative;width:min(400px,72vw);aspect-ratio:1;opacity:0;transform:scale(.7) rotate(-25deg);transition:opacity .7s,transform .9s cubic-bezier(.2,.9,.25,1.1)}
+.fsl.on .fsw{opacity:1;transform:none}
+.fsw svg{position:absolute;inset:0;width:100%;height:100%;animation:fsspin 28s linear infinite}.fsw text{fill:#1C4224;font:600 21px Inter}@keyframes fsspin{to{transform:rotate(360deg)}}
+.fsi{position:absolute;inset:17%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #1C4224,0 0 0 8px #fff,0 0 0 9px #1C422426,0 26px 46px #1C42243a}
+.fsi img{width:100%;height:100%;object-fit:cover;transform:scale(1.25);transition:transform 6s ease-out}.fsl.on .fsi img{transform:scale(1.4)}
+.fsf{position:absolute;font-size:28px;filter:drop-shadow(0 6px 6px #0002);opacity:0;transition:opacity .6s .6s}.fsl.on .fsf{opacity:1}
+.fsf.f0{left:-2%;top:18%;animation:fsfl 4s ease-in-out infinite}.fsf.f1{right:0;top:8%;animation:fsfl 5s ease-in-out .6s infinite}.fsf.f2{right:-2%;bottom:14%;animation:fsfl 4.5s ease-in-out 1.2s infinite}.fsf.f3{left:6%;bottom:6%;color:#C6A45A;font-size:22px;animation:fsfl 3.5s ease-in-out .3s infinite}
+@keyframes fsfl{50%{transform:translateY(-12px) rotate(10deg)}}
+.fsc{text-align:left}
+.fsc>*{opacity:0;transform:translateY(22px);transition:opacity .55s,transform .55s}
+.fsl.on .fsc>*{opacity:1;transform:none}
+.fsl.on .fsc>:nth-child(1){transition-delay:.15s}.fsl.on .fsc>:nth-child(3){transition-delay:.45s}.fsl.on .fsc>:nth-child(4){transition-delay:.55s}.fsl.on .fsc>:nth-child(5){transition-delay:.65s}.fsl.on .fsc>:nth-child(6){transition-delay:.75s}.fsl.on .fsc>:nth-child(7){transition-delay:.85s}
+.fsc .fsh{opacity:1!important;transform:none!important}
+.fse{font:600 13px Inter;letter-spacing:.2em;color:#3F6F42;margin:0 0 8px;display:inline-block;background:#fff;border:1px solid #dfe7da;padding:6px 12px;border-radius:99px}
+.fsh{font:700 clamp(44px,6.4vw,78px)/1 'Lora',serif;color:#1C4224;margin:6px 0 14px;overflow:hidden;white-space:nowrap}
+.fsh span{display:inline-block;transform:translateY(110%);transition:transform .6s cubic-bezier(.2,.8,.2,1) calc(.2s + var(--k)*.05s)}.fsl.on .fsh span{transform:none}
+.fsx{color:#1E2A20;font-size:clamp(15px,1.4vw,18px);line-height:1.55;margin:0 0 8px;max-width:460px}
+.fsq{color:#3F6F42;font-size:14px;font-weight:500;margin:0 0 18px}
+.fsk{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.fsk a{border:1px solid #cfdccb;border-radius:99px;padding:7px 18px;text-decoration:none;color:#1E2A20;background:#fff;font-size:15px;transition:all .2s}.fsk a:hover{border-color:#1C4224}.fsk a.on{background:#1C4224;color:#fff;border-color:#1C4224}
+.fsm{font-size:17px;color:#58705C;margin:0 0 18px}.fsm b{font:700 30px Inter;color:#1C4224}.fsm s{color:#8a968c;font-size:17px;margin-left:6px}.fsm em{font-style:normal;font-weight:600;color:#3F6F42;font-size:13px;background:#E5EDE2;padding:3px 10px;border-radius:99px;margin-left:6px}
+.fsbtn{display:inline-block!important;margin:0!important;padding:14px 34px!important}
+.fsnav{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;font:500 14px Inter;color:#1C4224}
+.fsb{width:46px;height:46px;border-radius:50%;border:1px solid #cfdccb;background:#fff;font-size:24px;color:#1C4224;cursor:pointer;transition:all .2s}.fsb:hover{background:#1C4224;color:#fff;border-color:#1C4224}
+.fsdots{display:flex;gap:8px}.fsdots i{width:9px;height:9px;border-radius:99px;background:#cfdccb;cursor:pointer;transition:all .3s}.fsdots i.on{width:28px;background:#1C4224}
+.fsprog{position:relative;z-index:2;width:160px;height:3px;background:#dfe7da;border-radius:3px;margin:14px auto 0;overflow:hidden}.fsprog i{display:block;height:100%;background:#1C4224;animation:fsp 6.5s linear infinite;transform-origin:left}@keyframes fsp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:760px){.fsl{grid-template-columns:1fr;gap:10px}.fsc{text-align:center}.fsk{justify-content:center}.fsx{margin:0 auto 8px}.fsbg{inset:20px 3vw}.fsbtn{display:block!important}.fs{padding:44px 5vw 30px!important}}
+@media(prefers-reduced-motion:reduce){.fsw svg,.fsf,.fsprog i{animation:none}.fsh span,.fsc>*,.fsw{transition:none}}
 </style></head><body>
 <header id="hd"><a href="#/" class="logo" style="text-decoration:none;display:flex;align-items:center;gap:8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round"><path d="M12 21V9M12 9C12 5 9 3 5 3c0 4 3 6 7 6M12 13c0-4 3-6 7-6 0 4-3 6-7 6"/></svg>Satvik Nuts</a>
 <nav id="nav"><i class="ind"></i><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/products" data-dd="1">Our Products ▾</a><a href="#/quality">Our Quality</a><a href="#/about">About Us</a><a href="#/contact">Contact</a>
@@ -416,14 +431,15 @@ const FEAT=[["cashew","PREMIUM WHOLE","CASHEW","CRUNCHY ✦ HANDPICKED ✦ 100% 
  ["almond","PREMIUM QUALITY","ALMONDS","RICH IN VITAMIN E ✦ ENERGY BOOSTER ✦ 100% NATURAL ✦ ","Crisp, wholesome almonds packed with natural energy and goodness.","Energy Booster • Rich in Vitamin E"],
  ["pista","PREMIUM UNSALTED","PISTACHIO","PISTACHIOS ✦ RICH & NUTTY ✦ 100% NATURAL ✦ PREMIUM ✦ ","Premium pistachios with a rich, nutty taste. Handpicked and packed fresh.","Rich in Antioxidants • Perfect Crunch"]];
 function fslider(){const S=FEAT.map(f=>[f,P.find(p=>p.n.toLowerCase().includes(f[0])&&!/jumbo/i.test(p.n)&&p.pr&&!p.so)]).filter(x=>x[1]);if(!S.length)return "";const N=S.length,pad=n=>String(n).padStart(2,"0");
- return `<section class="fs" id="fs"><div class="fsn"><button class="fsa" data-fs="-1" aria-label="Previous">‹</button><span id="fsc">01 / ${pad(N)}</span><button class="fsa" data-fs="1" aria-label="Next">›</button></div><div class="fsd">${S.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>
- <div class="fst" id="fst">${S.map(([f,p],i)=>{const vs=avail(p),lo=lowV(p),ph=p.imgs&&p.imgs[0];return `<div class="fsl ${i?"":"on"}"><p class="fse">${f[1]}</p><h2 class="fsh">${f[2]}</h2>
- <div class="fsr"><button class="fsb l" data-fs="-1" aria-label="Previous">‹</button><div class="fsw"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="fsp${i}" d="M150,150 m-128,0 a128,128 0 1,1 256,0 a128,128 0 1,1 -256,0"/></defs><text><textPath href="#fsp${i}" textLength="796" lengthAdjust="spacing">${f[3]}</textPath></text></svg><a class="fsi" href="#/product/${p.id}"><img src="${ph||I[p.im]}" alt="${p.n}"></a></div><button class="fsb r" data-fs="1" aria-label="Next">›</button></div>
- <p class="fsx">${f[4]}</p><p class="fsq">${f[5]}</p><div class="fsk">${vs.map((v,k)=>`<a href="#/product/${p.id}" class="${k?"":"on"}">${v.label}</a>`).join("")}</div>
- <p class="fsm">${vs.length>1?"From ":""}<b>${m2(lo.price)}</b>${off(lo)?` <s>${m2(lo.mrp)}</s> <em>(${off(lo)}% OFF)</em>`:""}</p><a class="btn p fsbtn" href="#/product/${p.id}">Shop ${f[2].toLowerCase()} →</a></div>`}).join("")}</div></section>`}
-let fsI=0,fsT;function fsGo(d){const sl=$$(".fsl");if(!sl.length)return;fsI=(fsI+d+sl.length)%sl.length;sl.forEach((s,i)=>s.classList.toggle("on",i==fsI));$$(".fsd i").forEach((s,i)=>s.classList.toggle("on",i==fsI));$("#fsc").textContent=String(fsI+1).padStart(2,"0")+" / "+String(sl.length).padStart(2,"0")}
-function fsInit(){clearInterval(fsT);fsI=0;const el=$("#fs");if(!el)return;fsT=setInterval(()=>{if(!document.hidden)fsGo(1)},6000);let x0=null;
- el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45){fsGo(dx<0?1:-1);clearInterval(fsT)}x0=null},{passive:true})}
+ return `<section class="fs" id="fs"><div class="fsbg"></div><div class="fst" id="fst">${S.map(([f,p],i)=>{const vs=avail(p),lo=lowV(p),ph=p.imgs&&p.imgs[0];return `<div class="fsl ${i?"":"on"}">
+ <div class="fsr"><div class="fsw"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="fsp${i}" d="M150,150 m-128,0 a128,128 0 1,1 256,0 a128,128 0 1,1 -256,0"/></defs><text><textPath href="#fsp${i}" textLength="796" lengthAdjust="spacing">${f[3]}</textPath></text></svg><a class="fsi" href="#/product/${p.id}"><img src="${ph||I[p.im]}" alt="${p.n}"></a>${["🥜","🌰","🍃","✦"].map((e,k)=>`<span class="fsf f${k}">${e}</span>`).join("")}</div></div>
+ <div class="fsc"><p class="fse">${f[1]}</p><h2 class="fsh">${[...f[2]].map((c,k)=>`<span style="--k:${k}">${c}</span>`).join("")}</h2><p class="fsx">${f[4]}</p><p class="fsq">✓ ${f[5].split(" • ").join(" &nbsp; ✓ ")}</p>
+ <div class="fsk">${vs.map((v,k)=>`<a href="#/product/${p.id}" class="${k?"":"on"}">${v.label}</a>`).join("")}</div><p class="fsm">${vs.length>1?"From ":""}<b>${m2(lo.price)}</b>${off(lo)?` <s>${m2(lo.mrp)}</s> <em>${off(lo)}% OFF</em>`:""}</p><a class="btn p fsbtn" href="#/product/${p.id}">Shop ${f[2].toLowerCase()} →</a></div></div>`}).join("")}</div>
+ <div class="fsnav"><button class="fsb" data-fs="-1" aria-label="Previous">‹</button><div class="fsdots">${S.map((_,i)=>`<i class="${i?"":"on"}" data-fsi="${i}"></i>`).join("")}</div><span id="fsc">01 / ${pad(N)}</span><button class="fsb" data-fs="1" aria-label="Next">›</button></div><div class="fsprog"><i id="fsbar"></i></div></section>`}
+let fsI=0,fsT;function fsGo(d,abs){const sl=$$(".fsl");if(!sl.length)return;fsI=abs!=null?abs:(fsI+d+sl.length)%sl.length;sl.forEach((s,i)=>s.classList.toggle("on",i==fsI));$$(".fsdots i").forEach((s,i)=>s.classList.toggle("on",i==fsI));$("#fsc").textContent=String(fsI+1).padStart(2,"0")+" / "+String(sl.length).padStart(2,"0");const b=$("#fsbar");if(b){b.style.animation="none";void b.offsetWidth;b.style.animation=""}}
+function fsInit(){clearInterval(fsT);fsI=0;const el=$("#fs");if(!el)return;fsT=setInterval(()=>{if(!document.hidden)fsGo(1)},6500);let x0=null;
+ el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45){fsGo(dx<0?1:-1);fsStop()}x0=null},{passive:true})}
+function fsStop(){clearInterval(fsT);const b=$("#fsbar");if(b)b.parentElement.style.visibility="hidden"}
 let BN=ls.get("bn",[]),CO="";const items=()=>CO==="now"?BN:cart;
 function clearBought(){if(CO==="now"){BN=[];ls.set("bn",[])}else cart=[];upd()}
 const toast=m=>{const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1800)};
@@ -522,8 +538,9 @@ function pinfo(){const w=$("#pw");if(!w)return;const v=VAR(PB(w.dataset.pid),w.v
  $("#pg2").textContent=v.gst?(incl()?"Inclusive of "+v.gst+"% GST":"+ "+v.gst+"% GST extra"):"";$("#stk").textContent=v.stock<=0?"Out of stock":v.stock<=10?"Only "+v.stock+" left – order soon":"✓ In stock (ready to dispatch)";$("#stk").className="pstk"+(v.stock<=10?" low":"");
  qty=Math.min(qty,Math.max(1,v.stock));$("#qn").textContent=qty}
 document.addEventListener("change",e=>{if(e.target.id=="pw")pinfo()});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
-if(d.fs){fsGo(+d.fs);clearInterval(fsT)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-th],[data-q],[data-pa],[data-pb],[data-pv],[data-bf],[data-fs],[data-fsi],[data-add],[data-c],[data-rm],[data-act]")||e.target,d=t.dataset;
+if(d.fs){fsGo(+d.fs);fsStop()}
+if(d.fsi!==undefined){fsGo(0,+d.fsi);fsStop()}
 if(d.pv){$("#pw").value=d.pv;$$(".pkb").forEach(b=>b.classList.toggle("on",b==t));pinfo()}
 if(d.bf){$$(".bfc").forEach(b=>b.classList.toggle("on",b==t));$$(".bc").forEach(c=>c.style.display=d.bf=="all"||c.dataset.c==d.bf?"":"none")}
 if(d.add)add(+d.add,document.getElementById("w"+d.add).value);
