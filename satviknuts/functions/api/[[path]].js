@@ -51,7 +51,7 @@ async function seed(env) {
   const t = now();
   const products = L.map(([name, cat, ingredients, quality, img], i) => ({
     id: i + 1, name, cat, sku: 'SN-' + String(i + 1).padStart(3, '0'), quality, description: '', ingredients, images: [img, '', '', ''],
-    variants: [['250 g', 249], ['500 g', 499], ['1 kg', 1000]].map(([label, price]) => ({ label, price, gst: 0, stock: 100 })), active: true, createdAt: t, updatedAt: t,
+    variants: [['250 g', 249], ['500 g', 499], ['1 kg', 1000]].map(([label, price]) => ({ label, price, mrp: 0, gst: 0, stock: 100 })), active: true, createdAt: t, updatedAt: t,
   }));
   const salt = randHex(16), pw = env.ADMIN_PASSWORD || 'admin123';
   return {
@@ -104,9 +104,9 @@ async function isAdmin(req, s) {
 const tries = new Map();
 
 /* ---------- helpers ---------- */
-const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, gst: v.gst, stock: v.stock })) });
+const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, mrp: v.mrp || 0, gst: v.gst, stock: v.stock })) });
 
-function priceOrder(s, items) {
+function priceOrder(s, items, method) {
   const merged = new Map();
   for (const it of Array.isArray(items) ? items : []) {
     const q = parseInt(it.q, 10); if (!(q >= 1 && q <= 99)) throw new HttpError('Invalid quantity');
@@ -122,8 +122,9 @@ function priceOrder(s, items) {
     lines.push({ id: p.id, name: p.name, sku: p.sku, w: v.label, q: it.q, price: v.price, gstRate: v.gst, amount, gst, image: p.images[0] || '' });
   }
   const subtotal = r2(lines.reduce((a, l) => a + l.amount, 0)), gst = r2(lines.reduce((a, l) => a + l.gst, 0));
-  const st = s.settings, shipping = st.freeShippingAbove > 0 && subtotal >= st.freeShippingAbove ? 0 : st.shippingFee, codFee = st.codFee || 0;
-  return { lines, subtotal, gst, shipping, codFee, total: r2(subtotal + (incl ? 0 : gst) + shipping + codFee) };
+  const st = s.settings, free = st.freeShippingAbove > 0 && subtotal >= st.freeShippingAbove, shipping = free ? 0 : (st.shippingFee || 0);
+  const codFee = method === 'COD' && !free ? (st.codFee || 0) : 0, discount = method === 'ONLINE' ? Math.min(st.onlineDiscount || 0, subtotal) : 0;
+  return { lines, subtotal, gst, shipping, codFee, discount, total: r2(Math.max(0, subtotal + (incl ? 0 : gst) + shipping + codFee - discount)) };
 }
 function restock(s, o) { o.items.forEach(l => { const v = s.products.find(p => p.id === l.id)?.variants.find(v => v.label === l.w); if (v) v.stock += l.q; }); }
 
@@ -132,13 +133,15 @@ function cleanProduct(s, b, id) {
   if (!CATS[b.cat]) throw new HttpError('Choose a category');
   const images = [0, 1, 2, 3].map(i => { const u = str((b.images || [])[i], 200); if (u && !IMG_RE.test(u)) throw new HttpError('Invalid image'); return u; });
   const seen = new Set(), variants = (Array.isArray(b.variants) ? b.variants : []).map(v => {
-    const label = str(v.label, 30), price = Number(v.price), gst = Number(v.gst), stock = Number(v.stock);
+    const label = str(v.label, 30), price = Number(v.price), gst = Number(v.gst), stock = Number(v.stock), mrp = v.mrp === '' || v.mrp == null ? 0 : Number(v.mrp);
     if (!label) throw new HttpError('Every price row needs a pack size (e.g. 250 g)');
     if (seen.has(label.toLowerCase())) throw new HttpError(`Pack size "${label}" is listed twice`); seen.add(label.toLowerCase());
     if (!(price >= 0) || !isFinite(price)) throw new HttpError(`Enter a valid price for ${label}`);
     if (!(gst >= 0 && gst <= 28)) throw new HttpError(`GST % for ${label} must be between 0 and 28`);
     if (!Number.isInteger(stock) || stock < 0) throw new HttpError(`Stock for ${label} must be a whole number`);
-    return { label, price: r2(price), gst, stock };
+    if (!(mrp >= 0) || !isFinite(mrp)) throw new HttpError(`Enter a valid MRP for ${label}`);
+    if (mrp && mrp < price) throw new HttpError(`MRP for ${label} must be higher than the selling price (or leave it empty)`);
+    return { label, price: r2(price), mrp: r2(mrp), gst, stock };
   });
   const active = b.active !== false;
   if (active && !images[0]) throw new HttpError('Add at least the main image (image 1) before publishing');
@@ -221,7 +224,7 @@ async function srPush(env, s, o) {
     shipping_is_billing: true,
     order_items: o.items.map(l => ({ name: l.name + ' (' + l.w + ')', sku: l.sku + '-' + l.w.replace(/\s+/g, ''), units: l.q, selling_price: l.price, discount: 0, tax: l.gstRate || 0, hsn: '' })),
     payment_method: o.payStatus === 'paid' ? 'Prepaid' : 'COD',
-    shipping_charges: o.shipping || 0, giftwrap_charges: 0, transaction_charges: o.codFee || 0, total_discount: 0, sub_total: o.total,
+    shipping_charges: o.shipping || 0, giftwrap_charges: 0, transaction_charges: o.codFee || 0, total_discount: o.discount || 0, sub_total: o.subtotal,
     length: +st.srL || 20, breadth: +st.srB || 15, height: +st.srH || 10, weight: kg,
   };
   const j = await srCall(env, s, 'POST', '/orders/create/adhoc', body);
@@ -269,7 +272,7 @@ export async function onRequest({ request, env, params }) {
     /* ----- public ----- */
     if (M === 'GET' && path === '/store') {
       const st = s.settings;
-      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineEnabled: rzp(env, s).on }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
+      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineDiscount: st.onlineDiscount || 0, onlineEnabled: rzp(env, s).on }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
     }
     if (M === 'POST' && path === '/orders') {
       const b = await body(), c = b.customer || {};
@@ -280,10 +283,10 @@ export async function onRequest({ request, env, params }) {
       if (method === 'COD' && s.settings.codEnabled === false) return fail('Cash on Delivery is not available right now. Please choose online payment.');
       if (method === 'ONLINE' && !rz.on) return fail('Online payment is not available right now. Please choose Cash on Delivery.');
       await sweepUnpaid(env, s);
-      const po = priceOrder(s, b.items);
+      const po = priceOrder(s, b.items, method);
       po.lines.forEach(l => { s.products.find(p => p.id === l.id).variants.find(v => v.label === l.w).stock -= l.q; });
       const id = 'SN' + Date.now().toString(36).toUpperCase() + randHex(1).toUpperCase();
-      const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: method, payStatus: method === 'COD' ? 'due' : 'pending', status: 0, cancelled: false, date: now() };
+      const o = { id, customer: cu, items: po.lines, subtotal: po.subtotal, gst: po.gst, shipping: po.shipping, codFee: po.codFee, discount: po.discount, total: po.total, gstIncluded: s.settings.pricesIncludeGst, payNote: str(b.payNote, 60), pay: method, payStatus: method === 'COD' ? 'due' : 'pending', status: 0, cancelled: false, date: now() };
       await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
       if (method === 'ONLINE') {
         try {
@@ -299,6 +302,17 @@ export async function onRequest({ request, env, params }) {
       }
       if (s.settings.srAuto && s.settings.srPickup) { try { await srPush(env, s, o); await putOrder(env, o).run(); } catch (e) { o.srError = e.message; await putOrder(env, o).run(); } }
       return json({ id, total: o.total, pay: 'COD' });
+    }
+    if (M === 'GET' && path.startsWith('/pincode/')) {
+      const pin = path.split('/')[2] || '';
+      if (!/^[1-9]\d{5}$/.test(pin)) return fail('Enter a valid 6-digit pincode');
+      try {
+        const r = await fetch('https://api.postalpincode.in/pincode/' + pin, { cf: { cacheTtl: 2592000, cacheEverything: true } });
+        const j = await r.json(), d = Array.isArray(j) && j[0];
+        if (!d || d.Status !== 'Success' || !d.PostOffice || !d.PostOffice.length) return fail('Pincode not found – please check', 404);
+        const po = d.PostOffice[0];
+        return json({ pin, city: po.District, state: po.State, area: po.Name }, 200, { 'Cache-Control': 'public, max-age=86400' });
+      } catch (e) { return fail('Could not look up pincode – please enter city and state', 502); }
     }
     if (M === 'POST' && path === '/payments/verify') {
       const b = await body(), c = rzp(env, s), o = await getOrder(env, str(b.id, 40));
@@ -443,6 +457,7 @@ export async function onRequest({ request, env, params }) {
           Object.assign(st, { storeName: str(b.storeName, 60) || st.storeName, phone: str(b.phone, 30), whatsapp: str(b.whatsapp, 15).replace(/\D/g, '') || st.whatsapp, email: str(b.email, 120), address: str(b.address, 300), shippingFee: n(b.shippingFee, st.shippingFee), freeShippingAbove: n(b.freeShippingAbove, st.freeShippingAbove), pricesIncludeGst: b.pricesIncludeGst !== false, lowStock: Math.floor(n(b.lowStock, st.lowStock)) });
           if ('codEnabled' in b) { st.codEnabled = b.codEnabled !== false; st.codFee = n(b.codFee, st.codFee); }
           if ('onlineEnabled' in b) st.onlineEnabled = b.onlineEnabled !== false;
+          if ('onlineDiscount' in b) st.onlineDiscount = n(b.onlineDiscount, st.onlineDiscount || 0);
           if ('rzpKeyId' in b && !env.RAZORPAY_KEY_ID) { const k = str(b.rzpKeyId, 60); if (k && !/^rzp_(test|live)_\w+$/.test(k)) throw new HttpError('Razorpay Key ID should start with rzp_live_ or rzp_test_'); st.rzpKeyId = k; }
           if (str(b.rzpKeySecret, 80)) st.rzpKeySecret = str(b.rzpKeySecret, 80);
           if (str(b.rzpWebhookSecret, 80)) st.rzpWebhookSecret = str(b.rzpWebhookSecret, 80);
