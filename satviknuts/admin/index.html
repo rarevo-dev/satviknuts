@@ -94,6 +94,7 @@ async function go(v){
 const head=(t,extra='')=>`<header><div class="row"><button class="btn menu" onclick="$('#sd').classList.toggle('open')">☰</button><h1>${t}</h1></div><div class="row">${extra}</div></header>`;
 const pwWarn=()=>S.defaultPw?`<div class="alert bad"><b>Change the default password.</b> You are still using <code>admin123</code>. <a href="#settings" onclick="go('settings')">Go to Settings →</a></div>`:'';
 
+async function loadCusts(){const el=document.getElementById('custs');el.textContent='Loading…';const d=await api('/api/admin/customers');el.innerHTML=d.customers.length?`<div style="overflow:auto"><table><thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Orders</th><th>Joined</th><th>Last login</th></tr></thead><tbody>${d.customers.map(c=>`<tr><td>${esc(c.name)}</td><td><a href="https://wa.me/91${esc(c.mob)}" target="_blank" rel="noopener">${esc(c.mob)}</a></td><td>${esc(c.email||'—')}</td><td>${c.orders}</td><td>${new Date(c.date).toLocaleDateString('en-IN')}</td><td>${new Date(c.last).toLocaleDateString('en-IN')}</td></tr>`).join('')}</tbody></table></div>`:'<p>No customers have registered yet.</p>'}
 /* ---------- views ---------- */
 const V={};
 V.dash=async()=>{const d=await api('/api/admin/dashboard');
@@ -102,7 +103,11 @@ V.dash=async()=>{const d=await api('/api/admin/dashboard');
  <div class="stat"><b>${d.orders}</b><span>Total orders (${d.newOrders} new)</span></div>
  <div class="stat"><b>${inr(d.revenue)}</b><span>Order value (excl. cancelled)</span></div>
  <div class="stat"><b>${inr(d.gstCollected)}</b><span>GST in those orders</span></div>
- <div class="stat"><b>${d.messages}</b><span>Messages</span></div><div class="stat"><b>${d.subscribers}</b><span>Newsletter subscribers</span></div></div>
+ <div class="stat"><b>${d.messages}</b><span>Messages</span></div><div class="stat"><b>${d.subscribers}</b><span>Newsletter subscribers</span></div>
+ <div class="stat"><b>${d.customers||0}</b><span>Registered customers</span></div>
+ ${(()=>{const t=new Date(Date.now()+330*6e4).toISOString().slice(0,10),vs=d.visits||[],td=vs.find(x=>x.day==t)||{n:0,v:0},w=vs.slice(0,7);return `<div class="stat"><b>${td.v}</b><span>Visitors today (${td.n} page views)</span></div><div class="stat"><b>${w.reduce((a,x)=>a+x.v,0)}</b><span>Visitors last 7 days</span></div>`})()}</div>
+ ${(d.visits||[]).length?`<div class="box" style="margin-top:14px"><h3 style="margin:0 0 10px">Daily visitors (last ${Math.min(14,d.visits.length)} days)</h3><div style="display:flex;align-items:flex-end;gap:6px;height:120px">${(()=>{const l=d.visits.slice(0,14).reverse(),mx=Math.max(1,...l.map(x=>x.v));return l.map(x=>`<div title="${x.day}: ${x.v} visitors, ${x.n} views" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><small>${x.v}</small><div style="width:100%;background:#3F6F42;border-radius:4px 4px 0 0;height:${Math.max(3,x.v/mx*85)}%"></div><small style="font-size:10px;color:var(--mu)">${x.day.slice(8)}/${x.day.slice(5,7)}</small></div>`).join('')})()}</div></div>`:''}
+ <div class="box" style="margin-top:14px"><h3 style="margin:0 0 10px">Customers</h3><div id="custs"><button class="btn" onclick="loadCusts()">Show registered customers</button></div></div>
  ${d.refundDue?`<div class="alert bad"><b>${d.refundDue} order(s) need a refund.</b> Customers paid online but the order was cancelled. <a href="#orders" onclick="go('orders')">Open orders →</a></div>`:''}
  ${d.noPrice.length?`<div class="alert"><b>${d.noPrice.length} product(s) have no price yet</b> and show "Price coming soon" on the website: ${d.noPrice.slice(0,8).map(p=>`<a href="#products" onclick="go('products')">${esc(p.name)}</a>`).join(', ')}${d.noPrice.length>8?'…':''}</div>`:''}
  <div class="box"><h3>Low / out of stock</h3>${d.lowStock.length?`<div class="tw"><table><tr><th>Product</th><th>Pack</th><th>Stock</th></tr>${d.lowStock.map(l=>`<tr><td>${esc(l.name)}</td><td>${esc(l.label)}</td><td><span class="tag ${l.stock<=0?'bad':'warn'}">${l.stock<=0?'Out of stock':l.stock+' left'}</span></td></tr>`).join('')}</table></div>`:'<div class="muted">Everything is stocked.</div>'}</div>
