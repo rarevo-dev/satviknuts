@@ -117,6 +117,7 @@ const istDay = (d = new Date()) => new Date(d.getTime() + 330 * 60e3).toISOStrin
 /* ---------- helpers ---------- */
 const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, mrp: v.mrp || 0, gst: v.gst, stock: v.stock })) });
 
+const pctOf = st => Math.min(90, Math.max(0, st.onlineDiscountPct ?? 10));
 function priceOrder(s, items, method) {
   const merged = new Map();
   for (const it of Array.isArray(items) ? items : []) {
@@ -134,7 +135,7 @@ function priceOrder(s, items, method) {
   }
   const subtotal = r2(lines.reduce((a, l) => a + l.amount, 0)), gst = r2(lines.reduce((a, l) => a + l.gst, 0));
   const st = s.settings, free = st.freeShippingAbove > 0 && subtotal >= st.freeShippingAbove, shipping = free ? 0 : (st.shippingFee || 0);
-  const codFee = method === 'COD' && !free ? (st.codFee || 0) : 0, discount = method === 'ONLINE' ? Math.min(st.onlineDiscount || 0, subtotal) : 0;
+  const codFee = method === 'COD' && !free ? (st.codFee || 0) : 0, discount = method === 'ONLINE' ? Math.round(subtotal * pctOf(st) / 100) : 0;
   return { lines, subtotal, gst, shipping, codFee, discount, total: r2(Math.max(0, subtotal + (incl ? 0 : gst) + shipping + codFee - discount)) };
 }
 function restock(s, o) { o.items.forEach(l => { const v = s.products.find(p => p.id === l.id)?.variants.find(v => v.label === l.w); if (v) v.stock += l.q; }); }
@@ -283,7 +284,7 @@ export async function onRequest({ request, env, params }) {
     /* ----- public ----- */
     if (M === 'GET' && path === '/store') {
       const st = s.settings;
-      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineDiscount: st.onlineDiscount || 0, onlineEnabled: rzp(env, s).on }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
+      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email, address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineDiscountPct: pctOf(st), onlineEnabled: rzp(env, s).on }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
     }
     if (M === 'POST' && path === '/orders') {
       const b = await body(), c = b.customer || {};
@@ -529,7 +530,7 @@ export async function onRequest({ request, env, params }) {
           Object.assign(st, { storeName: str(b.storeName, 60) || st.storeName, phone: str(b.phone, 30), whatsapp: str(b.whatsapp, 15).replace(/\D/g, '') || st.whatsapp, email: str(b.email, 120), address: str(b.address, 300), shippingFee: n(b.shippingFee, st.shippingFee), freeShippingAbove: n(b.freeShippingAbove, st.freeShippingAbove), pricesIncludeGst: b.pricesIncludeGst !== false, lowStock: Math.floor(n(b.lowStock, st.lowStock)) });
           if ('codEnabled' in b) { st.codEnabled = b.codEnabled !== false; st.codFee = n(b.codFee, st.codFee); }
           if ('onlineEnabled' in b) st.onlineEnabled = b.onlineEnabled !== false;
-          if ('onlineDiscount' in b) st.onlineDiscount = n(b.onlineDiscount, st.onlineDiscount || 0);
+          if ('onlineDiscountPct' in b) st.onlineDiscountPct = Math.min(90, Math.max(0, n(b.onlineDiscountPct, 10)));
           if ('rzpKeyId' in b && !env.RAZORPAY_KEY_ID) { const k = str(b.rzpKeyId, 60); if (k && !/^rzp_(test|live)_\w+$/.test(k)) throw new HttpError('Razorpay Key ID should start with rzp_live_ or rzp_test_'); st.rzpKeyId = k; }
           if (str(b.rzpKeySecret, 80)) st.rzpKeySecret = str(b.rzpKeySecret, 80);
           if (str(b.rzpWebhookSecret, 80)) st.rzpWebhookSecret = str(b.rzpWebhookSecret, 80);
