@@ -116,7 +116,7 @@ const normMob = m => String(m || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10
 const istDay = (d = new Date()) => new Date(d.getTime() + 330 * 60e3).toISOString().slice(0, 10);
 
 /* ---------- helpers ---------- */
-const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, mrp: v.mrp || 0, gst: v.gst, stock: v.stock })) });
+const pubProduct = p => ({ id: p.id, name: p.name, cat: p.cat, sku: p.sku, quality: p.quality, description: p.description, ingredients: p.ingredients, best: !!p.best, images: p.images.filter(Boolean), variants: p.variants.map(v => ({ label: v.label, price: v.price, mrp: v.mrp || 0, gst: v.gst, stock: v.stock })) });
 
 const pctOf = st => Math.min(90, Math.max(0, st.onlineDiscountPct ?? 10));
 function findCoupon(s, code, subtotal, mob) {
@@ -174,7 +174,7 @@ function cleanProduct(s, b, id) {
   if (active && !images[0]) throw new HttpError('Add at least the main image (image 1) before publishing');
   const sku = str(b.sku, 30) || ('SN-' + String(id).padStart(3, '0'));
   if (s.products.some(p => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== id)) throw new HttpError(`SKU ${sku} is already used`);
-  return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active };
+  return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active, best: !!b.best };
 }
 const dropImage = (env, url) => { const m = /^\/uploads\/([\w-]+)$/.exec(url || ''); return m ? env.DB.prepare('DELETE FROM images WHERE id=?').bind(m[1]).run() : null; };
 const adminSettings = (s, env, origin) => { const c = rzp(env, s); return { ...s.settings, srPassword: undefined, srPasswordSet: !!s.settings.srPassword, rzpKeySecret: undefined, rzpWebhookSecret: undefined, onlineEnabled: s.settings.onlineEnabled !== false, rzpKeyId: c.id, rzpSecretSet: !!c.sec, rzpWebhookSet: !!c.wh, rzpFromEnv: !!env.RAZORPAY_KEY_ID, rzpLive: /^rzp_live_/.test(c.id), rzpReady: c.on }; };
@@ -299,7 +299,7 @@ export async function onRequest({ request, env, params }) {
     /* ----- public ----- */
     if (M === 'GET' && path === '/store') {
       const st = s.settings;
-      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email || 'satviknuts0906@gmail.com', address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineDiscountPct: pctOf(st), onlineEnabled: rzp(env, s).on, instagram: st.instagram ?? 'https://www.instagram.com/satviknuts/', facebook: st.facebook || '', youtube: st.youtube || '', showPhone: st.showPhone !== false, hasCoupons: (s.coupons || []).some(c => c.active) }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
+      return json({ settings: { storeName: st.storeName, phone: st.phone, whatsapp: st.whatsapp || '918341220820', email: st.email || 'satviknuts0906@gmail.com', address: st.address, shippingFee: st.shippingFee, freeShippingAbove: st.freeShippingAbove, pricesIncludeGst: st.pricesIncludeGst, codEnabled: st.codEnabled !== false, codFee: st.codFee || 0, onlineDiscountPct: pctOf(st), onlineEnabled: rzp(env, s).on, instagram: st.instagram ?? 'https://www.instagram.com/satviknuts/', facebook: st.facebook || '', youtube: st.youtube || '', showPhone: st.showPhone !== false, announce: st.announce ?? 'Get {pct}% OFF on all prepaid orders', hasCoupons: (s.coupons || []).some(c => c.active) }, categories: CATS, products: s.products.filter(p => p.active).map(pubProduct), testimonials: s.testimonials });
     }
     if (M === 'POST' && path === '/orders') {
       const b = await body(), c = b.customer || {};
@@ -492,6 +492,11 @@ export async function onRequest({ request, env, params }) {
       }
       if (seg[0] === 'products') {
         if (M === 'GET' && !seg[1]) return json({ products: s.products, categories: CATS });
+        if (M === 'PUT' && seg[1] === 'order') {
+          const ids = (await body()).ids; if (!Array.isArray(ids)) throw new HttpError('Invalid order');
+          const pos = new Map(ids.map((id, i) => [+id, i])); s.products.sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e6 + a.id) - (pos.has(b.id) ? pos.get(b.id) : 1e6 + b.id));
+          await saveStore(env, s); return json({ ok: true });
+        }
         if (M === 'POST' && !seg[1]) { const id = s.seq.product + 1, c = cleanProduct(s, await body(), id); s.seq.product = id; const p = { id, ...c, createdAt: now(), updatedAt: now() }; s.products.push(p); await saveStore(env, s); return json(p); }
         const p = s.products.find(x => x.id === +seg[1]); if (!p) return fail('Not found', 404);
         if (M === 'PUT') { const c = cleanProduct(s, await body(), p.id); for (const u of p.images) if (u && !c.images.includes(u)) await dropImage(env, u); Object.assign(p, c, { updatedAt: now() }); await saveStore(env, s); return json(p); }
@@ -590,6 +595,7 @@ export async function onRequest({ request, env, params }) {
           if ('onlineEnabled' in b) st.onlineEnabled = b.onlineEnabled !== false;
           for (const k of ['instagram', 'facebook', 'youtube']) if (k in b) { const u = str(b[k], 200); if (u && !/^https:\/\/[^\s"<>]+$/.test(u)) throw new HttpError('Social links must start with https://'); st[k] = u; }
           if ('showPhone' in b) st.showPhone = !!b.showPhone;
+          if ('announce' in b) st.announce = str(b.announce, 140);
           if ('onlineDiscountPct' in b) st.onlineDiscountPct = Math.min(90, Math.max(0, n(b.onlineDiscountPct, 10)));
           if ('rzpKeyId' in b && !env.RAZORPAY_KEY_ID) { const k = str(b.rzpKeyId, 60); if (k && !/^rzp_(test|live)_\w+$/.test(k)) throw new HttpError('Razorpay Key ID should start with rzp_live_ or rzp_test_'); st.rzpKeyId = k; }
           if (str(b.rzpKeySecret, 80)) st.rzpKeySecret = str(b.rzpKeySecret, 80);
