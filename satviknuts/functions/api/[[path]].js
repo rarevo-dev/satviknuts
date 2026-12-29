@@ -364,6 +364,23 @@ export async function onRequest({ request, env, params }) {
       if (markPaid(o, b.razorpay_payment_id)) await afterPaid(env, s, o);
       await putOrder(env, o).run(); return json({ ok: true, id: o.id });
     }
+    if (M === 'POST' && path === '/payments/callback') {
+      /* Razorpay redirect mode (used on iPhone/iPad): Razorpay POSTs a form here, then we send the customer back to the shop */
+      const id = str(url.searchParams.get('id'), 40), o = await getOrder(env, id), c = rzp(env, s);
+      let f = {}; try { f = Object.fromEntries(await request.formData()); } catch {}
+      const go = h => new Response(null, { status: 303, headers: { Location: '/' + h } });
+      if (!o || o.pay !== 'ONLINE' || !c.sec) return go('#/');
+      const pid = String(f.razorpay_payment_id || ''), sig = String(f.razorpay_signature || ''), roid = String(f.razorpay_order_id || '');
+      if (pid && sig && roid === o.rzpOrderId && safeEq(await hmacHex(c.sec, o.rzpOrderId + '|' + pid), sig)) {
+        if (markPaid(o, pid)) await afterPaid(env, s, o);
+        await putOrder(env, o).run(); return go('#/paid/' + encodeURIComponent(o.id));
+      }
+      if (o.payStatus === 'pending' && !o.cancelled) {
+        restock(s, o); unCoupon(s, o); o.cancelled = true; o.payStatus = 'unpaid'; o.cancelReason = 'Payment not completed';
+        await env.DB.batch([putOrder(env, o), env.DB.prepare("UPDATE kv SET v=? WHERE k='store'").bind(JSON.stringify(s))]);
+      }
+      return go('#/payfail');
+    }
     if (M === 'POST' && path === '/payments/abandon') {
       const b = await body(), o = await getOrder(env, str(b.id, 40));
       if (o && o.pay === 'ONLINE' && o.payStatus === 'pending' && !o.cancelled && o.rzpOrderId === b.razorpay_order_id) {
