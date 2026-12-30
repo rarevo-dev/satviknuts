@@ -52,7 +52,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(860px,96vw);max-height:92
 .menu{display:none}
 @media(max-width:860px){.app{grid-template-columns:1fr}aside{position:fixed;inset:0 auto 0 0;width:240px;z-index:30;transform:translateX(-100%);transition:.25s}aside.open{transform:none}.menu{display:inline-block}main{padding:18px}}
 .ctr{text-align:center;padding:30px;color:var(--mu)}
-</style><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg"></head><body>
+.tbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#f4f3ee;border:1px solid var(--bd,#dfe3da);border-bottom:0;border-radius:10px 10px 0 0;padding:6px}.tbar button{border:1px solid #dfe3da;background:#fff;border-radius:6px;min-width:34px;height:30px;padding:0 8px;cursor:pointer;font-size:13px}.tbar button:hover{background:#E5EDE2}.tbar+textarea{border-radius:0 0 10px 10px!important;min-height:200px}.dprev{background:#fff;border:1px dashed #cfdccb;border-radius:10px;padding:14px;margin-top:6px;font-size:14px}.dprev h4{margin:10px 0 4px;font-size:18px}.dprev h5{margin:8px 0 4px;font-size:15px}.dprev ul{margin:4px 0 8px 20px}</style><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg"></head><body>
 <div id="root"></div><dialog id="dlg"></dialog>
 <script>
 /* resize photos in the browser before upload (keeps them small for the database) */
@@ -69,7 +69,7 @@ async function api(url,method='GET',body){
   if(r.status===401&&!url.endsWith('/login')){showLogin();throw new Error('Please log in')}
   if(!r.ok)throw new Error(j.error||'Request failed');return j}
 const CATS={ep:'Energy Powders',ns:'Nuts & Seeds',nb:'Nuts & Berries',df:'Dried Fruits',pd:'Premium Dry Fruits',sb:'Special Blends'};
-const NAV=[['dash','Dashboard'],['products','Products'],['inventory','Inventory'],['orders','Orders'],['coupons','Coupons'],['abandoned','Abandoned checkouts'],['inbox','Messages'],['reviews','Reviews'],['settings','Settings']];
+const NAV=[['dash','Dashboard'],['products','Products'],['inventory','Inventory'],['orders','Orders'],['previews','Product reviews'],['coupons','Coupons'],['abandoned','Abandoned checkouts'],['inbox','Messages'],['reviews','Reviews'],['settings','Settings']];
 let view='dash',S={};
 
 /* ---------- login ---------- */
@@ -143,7 +143,7 @@ function editProduct(p){
   <div><label>Category *</label><select id="f_cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${p.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div><label>Quality / grade</label><input id="f_q" list="ql" value="${esc(p.quality)}" placeholder="e.g. Premium Quality"><datalist id="ql"><option>Premium Quality</option><option>Top Notch Quality</option><option>Jumbo Selection</option><option>Standard</option></datalist></div>
   <div><label>SKU (auto if empty)</label><input id="f_sku" value="${esc(p.sku)}" maxlength="30"></div></div>
-  <div style="margin-top:14px"><label>Description</label><textarea id="f_desc" maxlength="2000">${esc(p.description)}</textarea></div>
+  <div style="margin-top:14px"><label>Description</label><div class="tbar"><button type="button" data-fm="b" title="Bold"><b>B</b></button><button type="button" data-fm="i" title="Italic"><i>I</i></button><button type="button" data-fm="u" title="Underline"><u>U</u></button><button type="button" data-fm="big" title="Bigger text">A+</button><button type="button" data-fm="h1" title="Big heading">H1</button><button type="button" data-fm="h2" title="Small heading">H2</button><button type="button" data-fm="li" title="Bullet list">• List</button><span class="muted" style="font-size:12px;margin-left:auto">Press Enter for a new line · empty line = space between paragraphs</span></div><textarea id="f_desc" maxlength="5000" rows="9">${esc(p.description)}</textarea><details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:var(--pri)">Preview how it looks on the website</summary><div id="f_prev" class="dprev"></div></details></div>
   <div style="margin-top:14px"><label>Ingredients (comma separated – leave empty for single-ingredient products)</label><input id="f_ing" value="${esc(p.ingredients.join(', '))}"></div></div>
   <div class="box"><h3>Product images <span class="muted">(up to 4 – the first is the main image shown on cards)</span></h3><div class="imgs" id="imgs">${slots()}</div><input type="file" id="fi" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>
   <div class="box"><h3>Pricing, GST &amp; inventory</h3><div class="muted" style="margin-bottom:8px">Add one row per pack size the customer can buy. Prices are <b id="gm"></b> (change in Settings).</div>
@@ -206,6 +206,24 @@ V.inbox=async()=>{const d=await api('/api/admin/messages');
  $('#mn').innerHTML=head('Messages')+`<div class="box"><h3>Contact form messages (${d.messages.length})</h3>${d.messages.map(m=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row"><b>${esc(m.name)}</b><span class="muted grow">${esc(m.phone)} ${esc(m.email)} · ${dt(m.date)}</span><button class="btn s d" data-d="${m.id}">Delete</button></div><div style="white-space:pre-wrap">${esc(m.message)}</div></div>`).join('')||'<div class="muted">No messages yet.</div>'}</div>
  <div class="box"><h3>Newsletter subscribers (${d.subscribers.length})</h3>${d.subscribers.length?`<textarea readonly rows="4" onclick="this.select()">${esc(d.subscribers.map(s=>s.email).join('\n'))}</textarea>`:'<div class="muted">No subscribers yet.</div>'}</div>`;
  $$('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this message?')){await api('/api/admin/messages/'+b.dataset.d,'DELETE');V.inbox()}})};
+
+/* description editor helpers */
+function fmtD(t){const e=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const inl=s=>e(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/__(.+?)__/g,"<u>$1</u>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/\^\^(.+?)\^\^/g,'<span style="font-size:1.2em;font-weight:600">$1</span>');
+ const out=[];let ul=null;for(const raw of String(t).replace(/\r/g,"").split("\n")){const l=raw.trim();const m=l.match(/^[-•]\s+(.*)/);if(m){(ul=ul||[]).push("<li>"+inl(m[1])+"</li>");continue}if(ul){out.push("<ul>"+ul.join("")+"</ul>");ul=null}
+  if(!l){out.push('<div style="height:10px"></div>');continue}const hm=l.match(/^(#{1,2})\s+(.*)/);out.push(hm?`<h${hm[1].length+3}>${inl(hm[2])}</h${hm[1].length+3}>`:"<p style=\"margin:0 0 4px\">"+inl(l)+"</p>")}if(ul)out.push("<ul>"+ul.join("")+"</ul>");return out.join("")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fm]");if(!b)return;const ta=document.getElementById("f_desc");if(!ta)return;const s=ta.selectionStart,en=ta.selectionEnd,v=ta.value,sel=v.slice(s,en)||"text",k=b.dataset.fm;
+ const W={b:["**","**"],i:["*","*"],u:["__","__"],big:["^^","^^"]};let nv,ns,ne;
+ if(W[k]){nv=v.slice(0,s)+W[k][0]+sel+W[k][1]+v.slice(en);ns=s+W[k][0].length;ne=ns+sel.length}
+ else{const ls=v.lastIndexOf("\n",s-1)+1,le=v.indexOf("\n",en)<0?v.length:v.indexOf("\n",en),pre=k=="h1"?"# ":k=="h2"?"## ":"- ";const block=v.slice(ls,le).split("\n").map(x=>x.replace(/^(#{1,2}|[-•])\s+/,"")).map(x=>pre+x).join("\n");nv=v.slice(0,ls)+block+v.slice(le);ns=ls;ne=ls+block.length}
+ ta.value=nv;ta.focus();ta.setSelectionRange(ns,ne);ta.dispatchEvent(new Event("input",{bubbles:true}))});
+document.addEventListener("input",e=>{if(e.target.id=="f_desc"){const p=document.getElementById("f_prev");if(p)p.innerHTML=fmtD(e.target.value)}});
+document.addEventListener("toggle",e=>{if(e.target.querySelector&&e.target.querySelector("#f_prev")){document.getElementById("f_prev").innerHTML=fmtD(document.getElementById("f_desc").value)}},true);
+
+/* reviews moderation */
+V.previews=async()=>{const d=await api('/api/admin/reviews');const pend=d.reviews.filter(r=>r.status==='pending').length;
+ $('#mn').innerHTML=head('Product reviews')+`<div class="box"><p class="muted" style="font-size:13px;margin-top:0">Customers write reviews on each product page. New reviews wait here until you approve them – only approved reviews show on the website.</p>${d.reviews.length?`<div style="overflow:auto"><table><thead><tr><th>Date</th><th>Product</th><th>Customer</th><th>Rating</th><th>Review</th><th>Status</th><th></th></tr></thead><tbody>${d.reviews.map(r=>`<tr><td>${dt(r.date)}</td><td>${esc(r.product)}</td><td><b>${esc(r.name)}</b>${r.mob?'<br><span class="muted">'+esc(r.mob)+'</span>':''}</td><td style="color:#E0A526;white-space:nowrap">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</td><td style="max-width:340px">${esc(r.text)}</td><td>${r.status==='ok'?'<span class="tag ok">Shown</span>':r.status==='pending'?'<span class="tag">Waiting</span>':'<span class="tag">Hidden</span>'}</td><td style="white-space:nowrap">${r.status!=='ok'?`<button class="btn s p" data-ra="${r.id}|ok">Approve</button>`:`<button class="btn s" data-ra="${r.id}|hidden">Hide</button>`} <button class="btn s d" data-rd="${r.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">No reviews yet.</div>'}</div>`;
+ $$('[data-ra]').forEach(b=>b.onclick=async()=>{const [id,st]=b.dataset.ra.split('|');await api('/api/admin/reviews/'+id,'PUT',{status:st});toast(st==='ok'?'Review is now shown on the website':'Review hidden');V.previews()});
+ $$('[data-rd]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this review?')){await api('/api/admin/reviews/'+b.dataset.rd,'DELETE');V.previews()}})};
 
 /* coupons */
 V.coupons=async()=>{const d=await api('/api/admin/coupons');const today=new Date().toISOString().slice(0,10);
