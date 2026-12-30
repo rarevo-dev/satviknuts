@@ -77,6 +77,7 @@ async function init(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, date TEXT, data TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, date TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS customers (mob TEXT PRIMARY KEY, name TEXT, email TEXT, salt TEXT, hash TEXT, date TEXT, last TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, pid INTEGER NOT NULL, name TEXT, mob TEXT, stars INTEGER, text TEXT, date TEXT, status TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS carts (mob TEXT PRIMARY KEY, date TEXT, data TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS visits (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0)'),
   ]);
@@ -174,7 +175,7 @@ function cleanProduct(s, b, id) {
   if (active && !images[0]) throw new HttpError('Add at least the main image (image 1) before publishing');
   const sku = str(b.sku, 30) || ('SN-' + String(id).padStart(3, '0'));
   if (s.products.some(p => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== id)) throw new HttpError(`SKU ${sku} is already used`);
-  return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 2000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active, best: !!b.best };
+  return { name, cat: b.cat, sku, quality: str(b.quality, 60), description: str(b.description, 5000), ingredients: (Array.isArray(b.ingredients) ? b.ingredients : []).map(x => str(x, 60)).filter(Boolean).slice(0, 40), images, variants, active, best: !!b.best };
 }
 const dropImage = (env, url) => { const m = /^\/uploads\/([\w-]+)$/.exec(url || ''); return m ? env.DB.prepare('DELETE FROM images WHERE id=?').bind(m[1]).run() : null; };
 const adminSettings = (s, env, origin) => { const c = rzp(env, s); return { ...s.settings, srPassword: undefined, srPasswordSet: !!s.settings.srPassword, rzpKeySecret: undefined, rzpWebhookSecret: undefined, onlineEnabled: s.settings.onlineEnabled !== false, rzpKeyId: c.id, rzpSecretSet: !!c.sec, rzpWebhookSet: !!c.wh, rzpFromEnv: !!env.RAZORPAY_KEY_ID, rzpLive: /^rzp_live_/.test(c.id), rzpReady: c.on }; };
@@ -330,6 +331,27 @@ export async function onRequest({ request, env, params }) {
       }
       if (s.settings.srAuto && s.settings.srPickup) { try { await srPush(env, s, o); await putOrder(env, o).run(); } catch (e) { o.srError = e.message; await putOrder(env, o).run(); } }
       return json({ id, total: o.total, pay: 'COD' });
+    }
+    if (M === 'GET' && /^\/reviews\/\d+$/.test(path)) {
+      const rs = (await env.DB.prepare("SELECT name, stars, text, date FROM reviews WHERE pid=? AND status='ok' ORDER BY id DESC LIMIT 100").bind(+path.split('/')[2]).all()).results;
+      return json({ reviews: rs, count: rs.length, avg: rs.length ? Math.round(rs.reduce((a, r) => a + r.stars, 0) / rs.length * 10) / 10 : 0 });
+    }
+    if (M === 'GET' && path === '/ratings') {
+      const rs = (await env.DB.prepare("SELECT pid, COUNT(*) AS n, AVG(stars) AS a FROM reviews WHERE status='ok' GROUP BY pid").all()).results;
+      return json(Object.fromEntries(rs.map(r => [r.pid, { n: r.n, a: Math.round(r.a * 10) / 10 }])));
+    }
+    if (M === 'POST' && path === '/reviews') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'x', key = 'r' + ip, t = tries.get(key) || { n: 0, at: Date.now() };
+      if (Date.now() - t.at > 60 * 60e3) { t.n = 0; t.at = Date.now(); }
+      if (t.n >= 5) return fail('You have sent several reviews. Please try again later.', 429);
+      const b = await body(), pid = +b.pid, name = str(b.name, 60), text = str(b.text, 1000), stars = Math.round(+b.stars), mob = normMob(b.mob);
+      if (!s.products.some(p => p.id === pid)) return fail('Product not found', 404);
+      if (name.length < 2) return fail('Please enter your name');
+      if (!(stars >= 1 && stars <= 5)) return fail('Please choose a star rating');
+      if (text.length < 3) return fail('Please write a few words about the product');
+      t.n++; tries.set(key, t);
+      await env.DB.prepare("INSERT INTO reviews (pid, name, mob, stars, text, date, status) VALUES (?,?,?,?,?,?, 'pending')").bind(pid, name, /^[6-9]\d{9}$/.test(mob) ? mob : '', stars, text, now()).run();
+      return json({ ok: true });
     }
     if (M === 'POST' && path === '/coupon') {
       const b = await body();
@@ -561,6 +583,11 @@ export async function onRequest({ request, env, params }) {
           customers: (await env.DB.prepare('SELECT COUNT(*) AS n FROM customers').first()).n,
           visits: (await env.DB.prepare('SELECT day, n, v FROM visits ORDER BY day DESC LIMIT 30').all()).results,
           lowStock: low, noPrice: s.products.filter(p => !p.variants.length).map(p => ({ id: p.id, name: p.name })), recent: orders.slice(0, 6) });
+      }
+      if (seg[0] === 'reviews') {
+        if (M === 'GET') { const rs = (await env.DB.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 500').all()).results; const nm = Object.fromEntries(s.products.map(p => [p.id, p.name])); return json({ reviews: rs.map(r => ({ ...r, product: nm[r.pid] || 'Deleted product' })) }); }
+        if (M === 'PUT' && seg[1]) { const st = (await body()).status === 'ok' ? 'ok' : 'hidden'; await env.DB.prepare('UPDATE reviews SET status=? WHERE id=?').bind(st, +seg[1]).run(); return json({ ok: true }); }
+        if (M === 'DELETE' && seg[1]) { await env.DB.prepare('DELETE FROM reviews WHERE id=?').bind(+seg[1]).run(); return json({ ok: true }); }
       }
       if (seg[0] === 'coupons') {
         s.coupons = s.coupons || []; const n = (v, d) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.round(x * 100) / 100 : d; };
